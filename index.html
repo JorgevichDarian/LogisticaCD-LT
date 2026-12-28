@@ -156,6 +156,14 @@ img { max-width: 100%; }
 .pd-tile-cl { border-left-color: #1b9aaa; }
 .pd-bar-cl { background: color-mix(in srgb, #1b9aaa 30%, transparent); }
 .pd-rank-cl tbody tr { cursor: default; }
+.rc-filtros { display: flex; gap: var(--cds-gap-md); align-items: flex-end; flex-wrap: wrap; }
+.rc-filtros select { max-width: 230px; }
+.rc-limpiar { align-self: flex-end; margin-bottom: 2px; }
+.rc-medida { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.rc-tog[aria-pressed="true"] { background: #1a1d22; color: #fff; border-color: #1a1d22; }
+.rc-bar { background: color-mix(in srgb, #e5534b 28%, transparent); }
+.rc-prom { margin: 4px 6px 0; }
+.rc-nota:empty { display: none; }
 #prod-filtros .kp-chip[aria-pressed="true"] { background: #1a1d22; color: #fff; border-color: #1a1d22; }
 .pd-tile-ip { border-left-color: #2a78d6; }
 .pd-endlbl { font-size: 11px; fill: var(--color-fg-muted); font-weight: 600; }
@@ -301,6 +309,7 @@ img { max-width: 100%; }
   const ROTURA_DISTRIBUCION = '15pSk1BJE_LY_P-F-Tt-xmFcLiHNf7ASGE6GRbwtbyQ8';
   const RESUMEN_PRODUCTIVIDAD = '1a0_2GsFexRZLkDxLOsKUah34SVNYka05DZ0-GmtP_RM';
   const SIC_INTERPLANTAS = '1ZoyxCdlJCz40Yl13XILkTX5EdcuDYh1V8XiPwEf8DDg';
+  const RECHAZOS_CHESS = '15CzLE9DdPL8Gc_MBqIJlka07YqrvR2QAEBZUpz7F72M';
   const HOJAS = {
     deposito: { planilla: REPORTE_KPI, hoja: 'Deposito' },
     entrega: { planilla: REPORTE_KPI, hoja: 'Entrega' },
@@ -314,7 +323,10 @@ img { max-width: 100%; }
     clasif: { planilla: RESUMEN_PRODUCTIVIDAD, hoja: 'Clasificacion' },
     interp: { planilla: SIC_INTERPLANTAS, hoja: 'Resumen Tablero' },
     ipcam: { planilla: SIC_INTERPLANTAS, hoja: 'Resumen Camiones', rango: 'A1:E' },
-    iporig: { planilla: SIC_INTERPLANTAS, hoja: 'Resumen Camiones', rango: 'G1:J' }
+    iporig: { planilla: SIC_INTERPLANTAS, hoja: 'Resumen Camiones', rango: 'G1:J' },
+    rech_rec: { planilla: RECHAZOS_CHESS, hoja: 'Reciente', rango: 'A1:L' },
+    rech_det: { planilla: RECHAZOS_CHESS, hoja: 'Rechazos recientes', rango: 'A1:N' },
+    rech_mes: { planilla: RECHAZOS_CHESS, hoja: 'Mensual', rango: 'A1:J' }
   };
   // Minutos que se reutiliza una lectura antes de volver a pedirla a la planilla (el botón "Actualizar datos" la fuerza).
   const MINUTOS_CACHE = 60;
@@ -471,7 +483,7 @@ img { max-width: 100%; }
   <nav class="lt-nav" id="navegacion" role="tablist" aria-label="Vistas">
     <button type="button" role="tab" data-tab="vista-info" aria-selected="false">INFO</button>
     <div class="lt-grp"><span>RUTINA LOGÍSTICA</span><button type="button" role="tab" data-tab="vista-tablero" aria-selected="true">Tablero del día</button><button type="button" role="tab" data-tab="vista-tabla" aria-selected="false">Tabla por período</button></div>
-    <div class="lt-grp"><span>ENTREGA</span><button type="button" role="tab" data-tab="vista-matinal" aria-selected="false">Matinal Entrega</button></div>
+    <div class="lt-grp"><span>ENTREGA</span><button type="button" role="tab" data-tab="vista-matinal" aria-selected="false">Matinal Entrega</button><button type="button" role="tab" data-tab="vista-rech" aria-selected="false">Rechazos</button></div>
     <div class="lt-grp"><span>DEPÓSITO</span><button type="button" role="tab" data-tab="vista-prod" aria-selected="false">Productividad Picking</button><button type="button" role="tab" data-tab="vista-clasif" aria-selected="false">Productividad Clasificación</button><button type="button" role="tab" data-tab="vista-interp" aria-selected="false">Interplantas</button></div>
     <button type="button" role="tab" data-tab="vista-config" aria-selected="false">CONFIGURACIÓN</button>
   </nav>
@@ -588,6 +600,34 @@ img { max-width: 100%; }
       </form>
       <p class="kp-lead" id="planes-resumen"><b data-draw="plAbiertos" data-source="planes">—</b> planes abiertos, de los cuales <b data-draw="plVencidos" data-source="planes">—</b> están vencidos. <b data-draw="plCerrados" data-source="planes">—</b> cerrados en el período.</p>
       <div class="kp-scroll"><table class="kp-table pl-table" data-draw="planesTabla" data-source="planes" aria-label="Planes de acción"></table></div>
+    </section>
+  </section>
+
+  <section class="kp-view" id="vista-rech" role="tabpanel" hidden>
+    <div class="rc-filtros" id="rech-filtros" data-draw="rcFiltros" data-source="rech_mes rech_rec"></div>
+    <p class="kp-lead" id="rech-titulo"><b data-draw="rcTitulo">Rechazos</b>. Rechazo = notas de crédito de liquidación (todos los motivos) sobre lo facturado. Supermercado = Supermercados y Mayoristas SMK; el resto es Minorista. Sin domingos.</p>
+    <p class="kp-sub rc-nota" data-draw="rcNota"></p>
+    <div class="pd-tiles" id="rech-kpis" data-draw="rcKpis" data-source="rech_mes rech_rec"></div>
+
+    <section class="kp-sec" id="rech-evolucion">
+      <h2 class="kp-h2">Rechazo por período</h2>
+      <p class="kp-sub" data-draw="rcEvoSub">% de HL rechazados sobre HL facturados.</p>
+      <div class="rc-medida" data-draw="rcMedida"></div>
+      <div class="pd-chart" data-draw="rcEvolucion" data-source="rech_mes rech_rec"></div>
+      <div class="kp-scroll"><table class="kp-table" data-draw="rcTabla" data-source="rech_mes rech_rec" aria-label="Rechazos por período"></table></div>
+    </section>
+
+    <section class="kp-sec" id="rech-apertura">
+      <h2 class="kp-h2">Apertura</h2>
+      <p class="kp-sub">Quién y dónde se concentra el rechazo en el período elegido. Ordenado por HL rechazados.</p>
+      <div class="rc-medida" data-draw="rcVerPor"></div>
+      <div class="kp-scroll"><table class="kp-table pd-rank" data-draw="rcApertura" data-source="rech_mes rech_rec rech_det" aria-label="Apertura de rechazos"></table></div>
+    </section>
+
+    <section class="kp-sec" id="rech-detalle">
+      <h2 class="kp-h2">Detalle de rechazos</h2>
+      <p class="kp-sub">Cada nota de crédito de rechazo con su motivo. Disponible para los últimos 60 días, en la vista por día.</p>
+      <div class="kp-scroll"><table class="kp-table pl-table" data-draw="rcDetalle" data-source="rech_det" aria-label="Detalle de notas de crédito de rechazo"></table></div>
     </section>
   </section>
 
@@ -1149,7 +1189,7 @@ dash.draw('matrix', (el) => {
 (() => {
 
 (() => {
-  const ids = ['vista-tablero', 'vista-tabla', 'vista-matinal', 'vista-prod', 'vista-clasif', 'vista-interp', 'vista-info', 'vista-config'];
+  const ids = ['vista-tablero', 'vista-tabla', 'vista-matinal', 'vista-rech', 'vista-prod', 'vista-clasif', 'vista-interp', 'vista-info', 'vista-config'];
   const show = (id, link) => {
     if (!ids.includes(id)) id = ids[0];
     document.querySelectorAll('.kp-view').forEach((s) => { s.hidden = s.id !== id; });
@@ -1294,10 +1334,10 @@ dash.draw('tablaDiaria', (el) => {
 });
 
 document.querySelectorAll('#kp-actualizar').forEach((b) => b.addEventListener('click', () => {
-  ['deposito', 'entrega', 'seguridad', 'flota', 'config_kpi', 'tml', 'rotura', 'planes', 'prodpick', 'clasif', 'interp', 'ipcam', 'iporig'].forEach((id) => dash.refresh(id));
+  ['deposito', 'entrega', 'seguridad', 'flota', 'config_kpi', 'tml', 'rotura', 'planes', 'prodpick', 'clasif', 'interp', 'ipcam', 'iporig', 'rech_rec', 'rech_det', 'rech_mes'].forEach((id) => dash.refresh(id));
 }));
 dash.onData(() => {
-  const ids = ['deposito', 'entrega', 'seguridad', 'flota', 'config_kpi', 'tml', 'rotura', 'planes', 'prodpick', 'clasif', 'interp', 'ipcam', 'iporig'];
+  const ids = ['deposito', 'entrega', 'seguridad', 'flota', 'config_kpi', 'tml', 'rotura', 'planes', 'prodpick', 'clasif', 'interp', 'ipcam', 'iporig', 'rech_rec', 'rech_det', 'rech_mes'];
   const busy = ids.some((id) => { const d = dash.data(id); return d.status === 'loading' || d.refreshing; });
   document.querySelectorAll('#kp-actualizar').forEach((b) => { b.disabled = busy; b.classList.toggle('is-busy', busy); });
   const caida = ids.some((id) => ['error', 'connect', 'declined'].includes(dash.data(id).status));
@@ -1754,7 +1794,7 @@ dash.draw('planesTabla', (el) => {
 
 // ===== Depósito · Productividades =====
 dash.loader('prodpick', {
-  description: 'Lee la hoja Productividad picking: una fila por operario, turno y día con bultos pickeados, jornada de pickeo, horas computables y observación.',
+  description: 'Lee la hoja Productividad picking: una fila por operario, turno y día con bultos pickeados, jornada de pickeo, horas computables y observación. Completa los nombres Melvin (Melvin Galdame) y Leonel (Leonel Cortez).',
   fn: ({ answer }) => {
     const values = (answer && answer.values) || [];
     if (!values.length) throw new Error('La hoja Productividad picking no devolvió filas.');
@@ -1765,7 +1805,7 @@ dash.loader('prodpick', {
     const rows = [];
     for (const r of values.slice(1)) {
       const fecha = iso(r[ix('Fecha')]);
-      const operario = String(r[ix('Operario')] || '').trim();
+      const operario = ({ 'melvin': 'Melvin Galdame', 'leonel': 'Leonel Cortez' })[String(r[ix('Operario')] || '').trim().toLowerCase()] || String(r[ix('Operario')] || '').trim();
       if (!fecha || !operario) continue;
       rows.push({
         fecha, mes: fecha.slice(0, 7), operario,
@@ -1780,7 +1820,7 @@ dash.loader('prodpick', {
   }
 });
 dash.loader('clasif', {
-  description: 'Lee la hoja Clasificacion: una fila por operario y día con jornada (h) y productividad del equipo (pallets desarmados por hora).',
+  description: 'Lee la hoja Clasificacion: una fila por operario y día con jornada (h) y productividad del equipo (pallets desarmados por hora). Completa los nombres Melvin (Melvin Galdame) y Leonel (Leonel Cortez).',
   fn: ({ answer }) => {
     const values = (answer && answer.values) || [];
     if (!values.length) throw new Error('La hoja Clasificacion no devolvió filas.');
@@ -1791,7 +1831,7 @@ dash.loader('clasif', {
     const rows = [];
     for (const r of values.slice(1)) {
       const fecha = iso(r[ix('Fecha')]);
-      const operario = String(r[ix('Operario')] || '').trim();
+      const operario = ({ 'melvin': 'Melvin Galdame', 'leonel': 'Leonel Cortez' })[String(r[ix('Operario')] || '').trim().toLowerCase()] || String(r[ix('Operario')] || '').trim();
       const prod = num(r[ix('Productividad (pallets/h)')]);
       if (!fecha || !operario || !prod) continue;
       rows.push({ fecha, mes: fecha.slice(0, 7), operario, jornada: num(r[ix('Jornada (h)')]) || 0, productividad: prod });
@@ -1923,7 +1963,7 @@ const pdBarras = (el, datos, o) => {
     const t = svg.append('text').attr('class', cls + '-t').attr('x', izq ? m.l + 4 : W - m.r).attr('y', y(val) - 4).attr('text-anchor', izq ? 'start' : 'end').text(txt);
     const bb = t.node().getBBox(); svg.insert('rect', () => t.node()).attr('class', 'pd-lblbg').attr('x', bb.x - 3).attr('y', bb.y - 1).attr('width', bb.width + 6).attr('height', bb.height + 2).attr('rx', 3);
   };
-  if (o.ref) linea(o.ref, 'pd-ref', 'Objetivo ' + pdN0(o.ref));
+  if (o.ref) linea(o.ref, 'pd-ref', o.refTxt || ('Objetivo ' + pdN0(o.ref)));
   if (o.prom) linea(o.prom, 'pd-prom', 'Promedio ' + (o.fmtEje === pdN1 ? pdN2(o.prom) : pdN1(o.prom)), true);
 };
 
@@ -2203,6 +2243,357 @@ dash.draw('clRanking', (el) => {
     const vs = grupo ? r.prod / grupo - 1 : null; const tv = cell(pdPct(vs)); if (vs !== null) tv.className = vs >= 0 ? 'pd-up' : 'pd-down';
     cell(r.ant === null ? '—' : pdN2(r.ant), 'kp-muted');
   }
+});
+
+// ===== Entrega · Rechazos (planilla Rechazos Chess) =====
+const rcNum = (s) => { s = String(s === null || s === undefined ? '' : s).replace(/,/g, '').trim(); if (!s) return 0; const v = Number(s); return isNaN(v) ? 0 : v; };
+const rcIso = (s) => { s = String(s || '').trim(); if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10); const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); return m ? m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0') : null; };
+const RC_MED = ['vb', 'vhl', 'vp', 'rb', 'rhl', 'rp'];
+const rcMedidas = (r, off) => Object.fromEntries(RC_MED.map((k, i) => [k, rcNum(r[off + i])]));
+
+dash.loader('rech_rec', {
+  description: 'Lee la hoja Reciente de Rechazos Chess: últimos ~60 días, una fila por día, canal, subcanal, vendedor, chofer y localidad con bultos, HL y pedidos facturados y rechazados. Saca los domingos.',
+  fn: ({ answer }) => {
+    const values = (answer && answer.values) || [];
+    if (!values.length) throw new Error('La hoja Reciente no devolvió filas.');
+    const rows = [];
+    for (const r of values.slice(1)) {
+      const fecha = rcIso(r[0]);
+      if (!fecha || pdDomingo(fecha)) continue;
+      rows.push({ fecha, canal: String(r[1] || ''), sub: String(r[2] || ''), vend: String(r[3] || ''), chofer: String(r[4] || ''), loc: String(r[5] || ''), ...rcMedidas(r, 6) });
+    }
+    return { columns: ['fecha', 'canal', 'sub', 'vend', 'chofer', 'loc', ...RC_MED], rows };
+  }
+});
+dash.loader('rech_det', {
+  description: 'Lee la hoja Rechazos recientes: cada nota de crédito de rechazo de los últimos ~60 días con canal, subcanal, vendedor, chofer, localidad, cliente, motivo, bultos y HL. Saca los domingos.',
+  fn: ({ answer }) => {
+    const values = (answer && answer.values) || [];
+    if (!values.length) throw new Error('La hoja Rechazos recientes no devolvió filas.');
+    const rows = [];
+    for (const r of values.slice(1)) {
+      const fecha = rcIso(r[0]);
+      if (!fecha || pdDomingo(fecha)) continue;
+      rows.push({ fecha, canal: String(r[1] || ''), sub: String(r[2] || ''), vend: String(r[3] || ''), chofer: String(r[4] || ''), loc: String(r[5] || ''),
+        cli: String(r[6] || ''), razon: String(r[7] || ''), cbt: String(r[8] || ''), motivo: String(r[9] || ''), b: rcNum(r[10]), hl: rcNum(r[11]) });
+    }
+    return { columns: ['fecha', 'canal', 'sub', 'vend', 'chofer', 'loc', 'cli', 'razon', 'cbt', 'motivo', 'b', 'hl'], rows };
+  }
+});
+dash.loader('rech_mes', {
+  description: 'Lee la hoja Mensual de Rechazos Chess: por mes y canal, totales y aperturas por una dimensión a la vez (Subcanal, Vendedor, Chofer, Localidad, Motivo), con bultos, HL y pedidos facturados y rechazados. Ya viene sin domingos.',
+  fn: ({ answer }) => {
+    const values = (answer && answer.values) || [];
+    if (!values.length) throw new Error('La hoja Mensual no devolvió filas.');
+    const rows = [];
+    for (const r of values.slice(1)) {
+      const mes = String(r[0] || '').trim();
+      if (!/^\d{4}-\d{2}$/.test(mes)) continue;
+      rows.push({ mes, canal: String(r[1] || ''), dim: String(r[2] || ''), val: String(r[3] || ''), ...rcMedidas(r, 4) });
+    }
+    return { columns: ['mes', 'canal', 'dim', 'val', ...RC_MED], rows };
+  }
+});
+
+// Filtros: clave del parámetro, campo en el cubo diario y nombre de la dimensión en la hoja Mensual
+const RC_DIMS = [
+  { p: 'rcSub', f: 'sub', dim: 'Subcanal', t: 'Subcanal' },
+  { p: 'rcVend', f: 'vend', dim: 'Vendedor', t: 'Vendedor' },
+  { p: 'rcChofer', f: 'chofer', dim: 'Chofer', t: 'Chofer' },
+  { p: 'rcLoc', f: 'loc', dim: 'Localidad', t: 'Ciudad' }
+];
+const RC_VER = [...RC_DIMS.map((d) => ({ k: d.dim, f: d.f, t: d.t })), { k: 'Motivo', f: 'motivo', t: 'Motivo' }, { k: 'Canal', f: 'canal', t: 'Canal' }];
+const rcObjetivo = (canal) => {
+  const cfg = kpCfg() || [];
+  const buscar = (nombre, def) => { const c = cfg.find((x) => x.kpi === nombre); return c && c.objetivo !== null ? c.objetivo : def; };
+  if (canal === 'Minorista') return buscar('RCH HL Mino [%]', 0.03);
+  if (canal === 'Supermercado') return buscar('RCH HL SMK [%]', 0.0121);
+  return null;
+};
+const rcSuma = (fs) => { const o = { vb: 0, vhl: 0, vp: 0, rb: 0, rhl: 0, rp: 0 }; for (const r of fs) for (const k of RC_MED) o[k] += r[k] || 0; return o; };
+const rcPct = (a, b) => (b ? a / b : null);
+const rcFmtPct = (v) => (v === null || !isFinite(v) ? '—' : pdN2(v * 100) + '%');
+const rcNomAnio = (k) => k;
+const rcIsoMas = (f, n) => { const d = new Date(f + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+
+const rcEstado = () => {
+  const p = dash.params();
+  const modo = ['dia', 'mes', 'anio'].includes(p.rcModo) ? p.rcModo : 'mes';
+  const canal = ['Minorista', 'Supermercado'].includes(p.rcCanal) ? p.rcCanal : '';
+  const filtros = RC_DIMS.filter((d) => p[d.p]).map((d) => ({ ...d, v: p[d.p] }));
+  if (modo === 'dia') {
+    const R = dash.data('rech_rec');
+    if (R.status !== 'ok' || !Array.isArray(R.data)) return { status: R.status, modo };
+    const todas = Array.from(new Set(R.data.map((r) => r.fecha))).sort();
+    if (!todas.length) return { status: 'ok', modo, vacio: true, canal, filtros };
+    const ult = todas[todas.length - 1];
+    const ok = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+    let desde = ok(p.rcDesde) ? p.rcDesde : rcIsoMas(ult, -29), hasta = ok(p.rcHasta) ? p.rcHasta : ult;
+    if (desde < todas[0]) desde = todas[0];
+    if (hasta > ult) hasta = ult;
+    if (desde > hasta) desde = hasta;
+    const pasaDims = (r, salvo) => (!canal || r.canal === canal) && filtros.every((d) => d.f === salvo || r[d.f] === d.v);
+    const base = R.data.filter((r) => pasaDims(r));
+    const filas = base.filter((r) => r.fecha >= desde && r.fecha <= hasta).map((r) => ({ ...r, per: r.fecha }));
+    const n = todas.filter((f) => f >= desde && f <= hasta).length;
+    const antes = todas.filter((f) => f < desde).slice(-n);
+    const prev = antes.length ? base.filter((r) => r.fecha >= antes[0] && r.fecha <= antes[antes.length - 1]) : [];
+    return { status: 'ok', modo, canal, filtros, todas, desde, hasta, filas, prev, prevTxt: antes.length ? 'vs ' + n + ' días anteriores' : '', pasaDims, cubo: R.data };
+  }
+  const M = dash.data('rech_mes');
+  if (M.status !== 'ok' || !Array.isArray(M.data)) return { status: M.status, modo };
+  const meses = Array.from(new Set(M.data.map((r) => r.mes))).sort();
+  if (!meses.length) return { status: 'ok', modo, vacio: true, canal, filtros };
+  const activo = filtros[0] || null; // la hoja Mensual abre por una dimensión a la vez
+  const sel = (r) => (!canal || r.canal === canal) && (activo ? r.dim === activo.dim && r.val === activo.v : r.dim === 'Total');
+  const base = M.data.filter(sel);
+  const per = (m) => (modo === 'anio' ? m.slice(0, 4) : m);
+  const pers = Array.from(new Set(meses.map(per))).sort();
+  const ok = (v) => typeof v === 'string' && pers.includes(v);
+  let desde = ok(p.rcDesdeM) ? p.rcDesdeM : pers[Math.max(0, pers.length - (modo === 'anio' ? 5 : 12))];
+  let hasta = ok(p.rcHastaM) ? p.rcHastaM : pers[pers.length - 1];
+  if (modo === 'anio' && p.rcDesdeM && !ok(p.rcDesdeM)) desde = per(p.rcDesdeM);
+  if (modo === 'anio' && p.rcHastaM && !ok(p.rcHastaM)) hasta = per(p.rcHastaM);
+  if (!pers.includes(desde)) desde = pers[0];
+  if (!pers.includes(hasta)) hasta = pers[pers.length - 1];
+  if (desde > hasta) desde = hasta;
+  const filas = base.filter((r) => per(r.mes) >= desde && per(r.mes) <= hasta).map((r) => ({ ...r, per: per(r.mes) }));
+  const nPer = pers.filter((x) => x >= desde && x <= hasta).length;
+  const antes = pers.filter((x) => x < desde).slice(-nPer);
+  const prev = antes.length ? base.filter((r) => per(r.mes) >= antes[0] && per(r.mes) <= antes[antes.length - 1]) : [];
+  return { status: 'ok', modo, canal, filtros, activo, ignorados: filtros.slice(1), pers, desde, hasta, filas, prev,
+    prevTxt: antes.length ? 'vs ' + (modo === 'anio' ? (nPer > 1 ? nPer + ' años anteriores' : 'año anterior') : (nPer > 1 ? nPer + ' meses anteriores' : 'mes anterior')) : '', mensual: M.data, per };
+};
+const rcNomPer = (E, k) => (E.modo === 'dia' ? KP.diaLargo(k) : E.modo === 'mes' ? pdNomMes(k) : k);
+const rcCortoPer = (E, k) => (E.modo === 'dia' ? KP.dm(k) : E.modo === 'mes' ? pdNomMesCorto(k) : k);
+
+dash.draw('rcFiltros', (el) => {
+  const p = dash.params(), E = rcEstado();
+  el.replaceChildren();
+  const campo = (txt, ctrl) => { const l = document.createElement('label'); l.className = 'kp-field'; l.append(txt, ctrl); el.append(l); return ctrl; };
+  const select = (opts, val, onch, aria) => { const s = document.createElement('select'); s.className = 'dash-select'; s.setAttribute('aria-label', aria); s.replaceChildren(...opts.map(([v, t]) => new Option(t, v))); s.value = val; s.onchange = () => onch(s.value); return s; };
+  campo('Período', select([['dia', 'Día'], ['mes', 'Mes'], ['anio', 'Año']], E.modo, (v) => dash.setParams({ rcModo: v === 'mes' ? null : v }), 'Período'));
+  if (E.status === 'ok' && !E.vacio) {
+    if (E.modo === 'dia') {
+      const inp = (val, key) => { const i = document.createElement('input'); i.type = 'date'; i.value = val; i.min = E.todas[0]; i.max = E.todas[E.todas.length - 1]; i.onchange = () => dash.setParams({ [key]: i.value || null }); return i; };
+      campo('Desde', inp(E.desde, 'rcDesde'));
+      campo('Hasta', inp(E.hasta, 'rcHasta'));
+    } else {
+      const ops = E.pers.slice().reverse().map((k) => [k, E.modo === 'mes' ? pdNomMes(k) : k]);
+      campo('Desde', select(ops, E.desde, (v) => dash.setParams({ rcDesdeM: v }), 'Desde'));
+      campo('Hasta', select(ops, E.hasta, (v) => dash.setParams({ rcHastaM: v }), 'Hasta'));
+    }
+  }
+  campo('Canal', select([['', 'Todos'], ['Minorista', 'Minorista'], ['Supermercado', 'Supermercado']], E.canal || '', (v) => dash.setParams({ rcCanal: v || null }), 'Canal'));
+  // Opciones de cada dimensión según los datos (y el canal elegido)
+  let fuente = [];
+  if (E.status === 'ok' && !E.vacio) {
+    if (E.modo === 'dia') fuente = E.cubo.filter((r) => !E.canal || r.canal === E.canal);
+    else fuente = E.mensual.filter((r) => !E.canal || r.canal === E.canal);
+  }
+  for (const d of RC_DIMS) {
+    let vals;
+    if (E.modo === 'dia') vals = Array.from(new Set(fuente.filter((r) => E.pasaDims ? E.pasaDims(r, d.f) : true).map((r) => r[d.f]))).filter(Boolean).sort();
+    else vals = Array.from(new Set(fuente.filter((r) => r.dim === d.dim).map((r) => r.val))).filter(Boolean).sort();
+    const val = p[d.p] || '';
+    if (val && !vals.includes(val)) vals.unshift(val);
+    const s = campo(d.t, select([['', 'Todos'], ...vals.map((v) => [v, v])], val, (v) => dash.setParams({ [d.p]: v || null }), d.t));
+    if (E.modo !== 'dia' && E.activo && E.activo.p !== d.p) { s.disabled = true; s.title = 'En la vista por mes o año se filtra por una dimensión a la vez. Para combinar filtros usá Período: Día.'; }
+  }
+  if (RC_DIMS.some((d) => p[d.p]) || p.rcCanal) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'kp-chip rc-limpiar'; b.textContent = 'Quitar filtros';
+    b.onclick = () => dash.setParams(Object.fromEntries([...RC_DIMS.map((d) => [d.p, null]), ['rcCanal', null]]));
+    el.append(b);
+  }
+});
+
+dash.draw('rcTitulo', (el) => {
+  const E = rcEstado();
+  if (E.status !== 'ok' || E.vacio) { el.textContent = 'Rechazos'; return; }
+  const rango = E.desde === E.hasta ? rcNomPer(E, E.desde) : rcNomPer(E, E.desde) + ' a ' + rcNomPer(E, E.hasta);
+  const f = [E.canal || null, ...E.filtros.filter((d) => E.modo === 'dia' || (E.activo && d.p === E.activo.p)).map((d) => d.v)].filter(Boolean);
+  el.textContent = 'Rechazos · ' + rango + (f.length ? ' · ' + f.join(' · ') : '');
+});
+dash.draw('rcNota', (el) => {
+  const E = rcEstado();
+  el.textContent = '';
+  if (E.status !== 'ok') return;
+  if (E.vacio) { el.textContent = 'Todavía no hay datos cargados en la planilla Rechazos Chess.'; return; }
+  const msgs = [];
+  if (E.modo !== 'dia' && E.ignorados && E.ignorados.length) msgs.push('Por mes o año se aplica un solo filtro (' + E.activo.t + '). Para combinar ' + [E.activo, ...E.ignorados].map((d) => d.t.toLowerCase()).join(' y ') + ', usá Período: Día.');
+  if (E.modo === 'dia') msgs.push('La vista por día abarca los últimos 60 días y permite combinar todos los filtros.');
+  el.textContent = msgs.join(' ');
+});
+
+dash.draw('rcKpis', (el) => {
+  const E = rcEstado();
+  el.replaceChildren();
+  el.classList.toggle('dash-skeleton', E.status === 'loading');
+  if (E.status !== 'ok' || E.vacio) return;
+  const a = rcSuma(E.filas), b = rcSuma(E.prev), obj = rcObjetivo(E.canal);
+  const tiles = [
+    { t: 'Rechazo HL', v: rcPct(a.rhl, a.vhl), vb: rcPct(b.rhl, b.vhl), sub: pdN1(a.rhl) + ' HL de ' + pdN0(a.vhl) + ' facturados', obj },
+    { t: 'Rechazo bultos', v: rcPct(a.rb, a.vb), vb: rcPct(b.rb, b.vb), sub: pdN0(a.rb) + ' bultos de ' + pdN0(a.vb) },
+    { t: 'Pedidos con rechazo', v: rcPct(a.rp, a.vp), vb: rcPct(b.rp, b.vp), sub: pdN0(a.rp) + ' de ' + pdN0(a.vp) + ' pedidos (cliente por día)' }
+  ];
+  for (const t of tiles) {
+    const c = document.createElement('div'); c.className = 'pd-tile rc-tile';
+    if (t.obj && t.v !== null) c.classList.add(t.v <= t.obj ? 'is-ok' : 'is-bad');
+    const l = document.createElement('span'); l.className = 'pd-tl'; l.textContent = t.t;
+    const v = document.createElement('span'); v.className = 'pd-tv'; v.textContent = rcFmtPct(t.v); v.dataset.source = E.modo === 'dia' ? 'rech_rec' : 'rech_mes';
+    const d = document.createElement('span'); d.className = 'pd-td';
+    if (t.v !== null && t.vb !== null && E.prevTxt) {
+      const dif = (t.v - t.vb) * 100;
+      d.textContent = (dif > 0 ? '+' : '') + pdN2(dif) + ' pts ' + E.prevTxt; d.classList.add(dif <= 0 ? 'up' : 'down');
+    } else d.textContent = ' ';
+    const s = document.createElement('span'); s.className = 'pd-ts'; s.textContent = t.sub + (t.obj ? ' · objetivo ≤ ' + rcFmtPct(t.obj) : '');
+    c.append(l, v, d, s); el.append(c);
+  }
+});
+
+const RC_MEDIDAS = { hl: { t: '% HL', n: 'rhl', d: 'vhl' }, b: { t: '% bultos', n: 'rb', d: 'vb' }, p: { t: '% pedidos', n: 'rp', d: 'vp' } };
+dash.draw('rcMedida', (el) => {
+  const p = dash.params(), cur = RC_MEDIDAS[p.rcMed] ? p.rcMed : 'hl';
+  el.replaceChildren(...Object.entries(RC_MEDIDAS).map(([k, m]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'kp-chip rc-tog'; b.textContent = m.t;
+    b.setAttribute('aria-pressed', k === cur ? 'true' : 'false'); b.onclick = () => dash.setParams({ rcMed: k === 'hl' ? null : k }); return b;
+  }));
+});
+dash.draw('rcEvoSub', (el) => {
+  const p = dash.params(), m = RC_MEDIDAS[p.rcMed] || RC_MEDIDAS.hl;
+  el.textContent = m.t.replace('% ', '% de ') + ' rechazados sobre lo facturado. ' + (rcObjetivo(rcEstado().canal) && m === RC_MEDIDAS.hl ? 'La línea marca el objetivo del canal.' : 'Elegí un canal para ver su objetivo de HL.');
+});
+const rcPorPeriodo = (E) => Array.from(d3.group(E.filas, (r) => r.per), ([k, v]) => ({ k, ...rcSuma(v) })).sort((a, b) => a.k.localeCompare(b.k));
+
+dash.draw('rcEvolucion', (el) => {
+  const E = rcEstado();
+  el.replaceChildren();
+  el.classList.toggle('dash-skeleton', E.status === 'loading');
+  if (E.status !== 'ok' || E.vacio) return;
+  const m = RC_MEDIDAS[dash.params().rcMed] || RC_MEDIDAS.hl;
+  const obj = m === RC_MEDIDAS.hl ? rcObjetivo(E.canal) : null;
+  const datos = rcPorPeriodo(E).map((d) => ({ ...d, v: d[m.d] ? (d[m.n] / d[m.d]) * 100 : 0 }))
+    .map((d) => ({ ...d, color: obj ? (d.v <= obj * 100 ? 'var(--color-ok)' : 'var(--color-bad)') : dash.colors[0] }));
+  if (!datos.length) { el.textContent = 'Sin datos en el período.'; return; }
+  const tot = rcSuma(E.filas);
+  const fmt = (v) => pdN1(v) + '%';
+  pdBarras(el, datos, { aria: 'Rechazo por período', ref: obj ? obj * 100 : null, refTxt: obj ? 'Objetivo ' + pdN2(obj * 100) + '%' : null, fmtEje: fmt, fmtX: (k) => rcCortoPer(E, k), anchoEtiqueta: E.modo === 'dia' ? 44 : 56,
+    etiquetas: datos.length <= 16 ? (d) => pdN1(d.v) + '%' : null,
+    tip: (d) => rcNomPer(E, d.k) + ': ' + pdN2(d.v) + '% · ' + pdN1(d.rhl) + ' HL, ' + pdN0(d.rb) + ' bultos y ' + d.rp + ' pedidos rechazados' });
+  if (tot[m.d]) {
+    const prom = (tot[m.n] / tot[m.d]) * 100;
+    const p = document.createElement('p'); p.className = 'kp-sub rc-prom'; p.textContent = 'Promedio del período: ' + pdN2(prom) + '%' + (obj ? ' · Objetivo: ≤ ' + pdN2(obj * 100) + '%' : '');
+    el.append(p);
+  }
+});
+
+dash.draw('rcTabla', (el) => {
+  const E = rcEstado();
+  el.replaceChildren();
+  if (E.status !== 'ok' || E.vacio) return;
+  const obj = rcObjetivo(E.canal);
+  const hr = el.createTHead().insertRow();
+  ['Período', 'Bultos fact.', 'Bultos rech.', '% bultos', 'HL fact.', 'HL rech.', '% HL', 'Pedidos', 'Pedidos rech.', '% pedidos'].forEach((t, i) => { const th = document.createElement('th'); th.textContent = t; if (!i) th.className = 'kp-l'; hr.append(th); });
+  const tb = el.createTBody();
+  const filas = rcPorPeriodo(E).reverse();
+  const fila = (nombre, d, cls) => {
+    const tr = tb.insertRow(); if (cls) tr.className = cls;
+    const th = document.createElement('th'); th.textContent = nombre; tr.append(th);
+    const phl = rcPct(d.rhl, d.vhl);
+    [pdN0(d.vb), pdN0(d.rb), rcFmtPct(rcPct(d.rb, d.vb)), pdN1(d.vhl), pdN1(d.rhl), rcFmtPct(phl), pdN0(d.vp), pdN0(d.rp), rcFmtPct(rcPct(d.rp, d.vp))].forEach((t, i) => {
+      const td = tr.insertCell(); td.textContent = t;
+      if (i === 5 && obj && phl !== null) td.className = phl <= obj ? 'is-ok' : 'is-bad';
+    });
+  };
+  if (filas.length > 1) fila('Total', rcSuma(E.filas), 'pd-sel');
+  filas.forEach((d) => fila(rcNomPer(E, d.k), d));
+});
+
+dash.draw('rcVerPor', (el) => {
+  const E = rcEstado(), p = dash.params();
+  const cur = RC_VER.some((v) => v.k === p.rcVer) ? p.rcVer : 'Chofer';
+  el.replaceChildren(...RC_VER.map((v) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'kp-chip rc-tog'; b.textContent = v.t;
+    b.setAttribute('aria-pressed', v.k === cur ? 'true' : 'false'); b.onclick = () => dash.setParams({ rcVer: v.k === 'Chofer' ? null : v.k }); return b;
+  }));
+});
+
+dash.draw('rcApertura', (el) => {
+  const E = rcEstado(), p = dash.params();
+  el.replaceChildren();
+  if (E.status !== 'ok' || E.vacio) return;
+  const ver = RC_VER.find((v) => v.k === p.rcVer) || RC_VER.find((v) => v.k === 'Chofer');
+  let filas = [], soloRech = ver.k === 'Motivo', aviso = '';
+  if (E.modo === 'dia') {
+    if (ver.k === 'Motivo') {
+      const D = dash.data('rech_det');
+      if (D.status !== 'ok' || !Array.isArray(D.data)) { el.classList.toggle('dash-skeleton', D.status === 'loading'); return; }
+      const fs = D.data.filter((r) => r.fecha >= E.desde && r.fecha <= E.hasta && E.pasaDims(r));
+      filas = Array.from(d3.group(fs, (r) => r.motivo), ([k, v]) => ({ k, rb: d3.sum(v, (r) => r.b), rhl: d3.sum(v, (r) => r.hl), rp: new Set(v.map((r) => r.fecha + '|' + r.cli)).size }));
+    } else {
+      filas = Array.from(d3.group(E.filas, (r) => r[ver.f]), ([k, v]) => ({ k, ...rcSuma(v) }));
+    }
+  } else {
+    if (ver.k === 'Canal') {
+      const sel = (r) => (E.activo ? r.dim === E.activo.dim && r.val === E.activo.v : r.dim === 'Total') && E.per(r.mes) >= E.desde && E.per(r.mes) <= E.hasta;
+      filas = Array.from(d3.group(E.mensual.filter(sel), (r) => r.canal), ([k, v]) => ({ k, ...rcSuma(v) }));
+    } else if (E.activo && E.activo.dim !== ver.k) {
+      aviso = 'Por mes o año no se puede cruzar ' + E.activo.t.toLowerCase() + ' con ' + ver.t.toLowerCase() + '. Usá Período: Día para combinarlos, o quitá el filtro de ' + E.activo.t.toLowerCase() + '.';
+    } else {
+      const sel = (r) => (!E.canal || r.canal === E.canal) && r.dim === ver.k && E.per(r.mes) >= E.desde && E.per(r.mes) <= E.hasta && (!E.activo || r.val === E.activo.v);
+      filas = Array.from(d3.group(E.mensual.filter(sel), (r) => r.val), ([k, v]) => ({ k, ...rcSuma(v) }));
+    }
+  }
+  const tot = rcSuma(E.filas);
+  const hr = el.createTHead().insertRow();
+  const cols = soloRech ? [ver.t, 'HL rech.', 'Bultos rech.', 'Pedidos rech.', 'Parte del rechazo (HL)'] : [ver.t, 'HL fact.', 'HL rech.', '% HL', 'Bultos rech.', '% bultos', 'Pedidos rech.', '% pedidos', 'Parte del rechazo (HL)'];
+  cols.forEach((t, i) => { const th = document.createElement('th'); th.textContent = t; if (!i) th.className = 'kp-l'; hr.append(th); });
+  const tb = el.createTBody();
+  if (aviso || !filas.length) { const td = tb.insertRow().insertCell(); td.colSpan = cols.length; td.className = 'kp-l kp-muted'; td.textContent = aviso || 'Sin datos en el período.'; return; }
+  filas = filas.filter((r) => r.rhl || r.rb || r.vhl).sort((a, b) => b.rhl - a.rhl || b.rb - a.rb);
+  const totR = d3.sum(filas, (r) => r.rhl) || tot.rhl;
+  const maxR = d3.max(filas, (r) => r.rhl) || 1;
+  const obj = rcObjetivo(E.canal);
+  for (const r of filas) {
+    const tr = tb.insertRow(); tr.dataset.key = r.k;
+    const th = document.createElement('th'); th.textContent = r.k || '(sin dato)'; tr.append(th);
+    const cell = (t, cls) => { const td = tr.insertCell(); td.textContent = t; if (cls) td.className = cls; return td; };
+    if (soloRech) { cell(pdN2(r.rhl)); cell(pdN0(r.rb)); cell(pdN0(r.rp)); }
+    else {
+      const phl = rcPct(r.rhl, r.vhl), objFila = ver.k === 'Canal' ? rcObjetivo(r.k) : obj;
+      cell(pdN1(r.vhl)); cell(pdN2(r.rhl)); cell(rcFmtPct(phl), objFila && phl !== null ? (phl <= objFila ? 'is-ok' : 'is-bad') : '');
+      cell(pdN0(r.rb)); cell(rcFmtPct(rcPct(r.rb, r.vb))); cell(pdN0(r.rp)); cell(rcFmtPct(rcPct(r.rp, r.vp)));
+    }
+    const tdp = tr.insertCell(); tdp.className = 'pd-barcell';
+    const bar = document.createElement('span'); bar.className = 'pd-bar rc-bar'; bar.style.width = Math.round((r.rhl / maxR) * 100) + '%';
+    const lbl = document.createElement('b'); lbl.textContent = totR ? pdN1((r.rhl / totR) * 100) + '%' : '—';
+    tdp.append(bar, lbl);
+  }
+});
+
+dash.draw('rcDetalle', (el) => {
+  const E = rcEstado();
+  el.replaceChildren();
+  if (E.status !== 'ok' || E.vacio) return;
+  const hr = el.createTHead().insertRow();
+  const cols = ['Fecha', 'Cliente', 'Comprobante', 'Motivo', 'Chofer', 'Vendedor', 'Subcanal', 'Ciudad', 'Bultos', 'HL'];
+  cols.forEach((t) => { const th = document.createElement('th'); th.textContent = t; hr.append(th); });
+  const tb = el.createTBody();
+  const msg = (t) => { const td = tb.insertRow().insertCell(); td.colSpan = cols.length; td.className = 'kp-muted'; td.textContent = t; };
+  if (E.modo !== 'dia') { msg('Elegí Período: Día para ver cada nota de crédito.'); return; }
+  const D = dash.data('rech_det');
+  el.classList.toggle('dash-skeleton', D.status === 'loading');
+  if (D.status !== 'ok' || !Array.isArray(D.data)) return;
+  const fs = D.data.filter((r) => r.fecha >= E.desde && r.fecha <= E.hasta && E.pasaDims(r)).sort((a, b) => b.fecha.localeCompare(a.fecha) || b.hl - a.hl);
+  if (!fs.length) { msg('Sin rechazos en el período.'); return; }
+  const LIM = 300;
+  for (const r of fs.slice(0, LIM)) {
+    const tr = tb.insertRow();
+    [KP.dm(r.fecha), r.cli + ' · ' + r.razon, r.cbt, r.motivo, r.chofer, r.vend, r.sub, r.loc, pdN1(r.b), pdN2(r.hl)].forEach((t, i) => {
+      const td = tr.insertCell(); td.textContent = t; if (i === 1) td.className = 'kp-wrap'; else if (i < 8) td.className = 'kp-nowrap';
+    });
+  }
+  if (fs.length > LIM) msg('Se muestran ' + LIM + ' de ' + fs.length + ' notas de crédito. Acotá el período o los filtros para ver el resto.');
 });
 
 // ===== Depósito · Interplantas =====
