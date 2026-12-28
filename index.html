@@ -164,6 +164,7 @@ img { max-width: 100%; }
 .rc-bar { background: color-mix(in srgb, #e5534b 28%, transparent); }
 .rc-prom { margin: 4px 6px 0; }
 .rc-nota:empty { display: none; }
+#rech-seguimiento .kp-table th, #rech-seguimiento .kp-table td, #rech-detalle .kp-table th, #rech-detalle .kp-table td { text-align: left; }
 #prod-filtros .kp-chip[aria-pressed="true"] { background: #1a1d22; color: #fff; border-color: #1a1d22; }
 .pd-tile-ip { border-left-color: #2a78d6; }
 .pd-endlbl { font-size: 11px; fill: var(--color-fg-muted); font-weight: 600; }
@@ -326,7 +327,8 @@ img { max-width: 100%; }
     iporig: { planilla: SIC_INTERPLANTAS, hoja: 'Resumen Camiones', rango: 'G1:J' },
     rech_rec: { planilla: RECHAZOS_CHESS, hoja: 'Reciente', rango: 'A1:L' },
     rech_det: { planilla: RECHAZOS_CHESS, hoja: 'Rechazos recientes', rango: 'A1:N' },
-    rech_mes: { planilla: RECHAZOS_CHESS, hoja: 'Mensual', rango: 'A1:J' }
+    rech_mes: { planilla: RECHAZOS_CHESS, hoja: 'Mensual', rango: 'A1:J' },
+    rech_seg: { planilla: RECHAZOS_CHESS, hoja: 'Seguimiento rechazos', rango: 'A1:M' }
   };
   // Minutos que se reutiliza una lectura antes de volver a pedirla a la planilla (el botón "Actualizar datos" la fuerza).
   const MINUTOS_CACHE = 60;
@@ -622,6 +624,14 @@ img { max-width: 100%; }
       <p class="kp-sub">Quién y dónde se concentra el rechazo en el período elegido. Ordenado por HL rechazados.</p>
       <div class="rc-medida" data-draw="rcVerPor"></div>
       <div class="kp-scroll"><table class="kp-table pd-rank" data-draw="rcApertura" data-source="rech_mes rech_rec rech_det" aria-label="Apertura de rechazos"></table></div>
+    </section>
+
+    <section class="kp-sec" id="rech-seguimiento">
+      <h2 class="kp-h2">Seguimiento de rechazos del reparto</h2>
+      <p class="kp-sub">Rechazos informados en el reparto (líneas en estado Rechazado del Reporte de repartos, por planilla y cliente) de los últimos 60 días. Se marcan como <b>confirmados</b> cuando ya tienen nota de crédito de liquidación para esa planilla y cliente (o, si salió con otra planilla, una NC del mismo cliente dentro de los 10 días), y como <b>pendientes</b> mientras no la tengan. Los que pasan 30 días sin NC dejan de contarse como pendientes. Respeta los filtros de chofer y ciudad.</p>
+      <div class="rc-medida" data-draw="rcSegEstado"></div>
+      <div class="pd-tiles" data-draw="rcSegKpis" data-source="rech_seg rech_det"></div>
+      <div class="kp-scroll"><table class="kp-table pl-table" data-draw="rcSegTabla" data-source="rech_seg rech_det" aria-label="Seguimiento de rechazos del reparto"></table></div>
     </section>
 
     <section class="kp-sec" id="rech-detalle">
@@ -1334,10 +1344,10 @@ dash.draw('tablaDiaria', (el) => {
 });
 
 document.querySelectorAll('#kp-actualizar').forEach((b) => b.addEventListener('click', () => {
-  ['deposito', 'entrega', 'seguridad', 'flota', 'config_kpi', 'tml', 'rotura', 'planes', 'prodpick', 'clasif', 'interp', 'ipcam', 'iporig', 'rech_rec', 'rech_det', 'rech_mes'].forEach((id) => dash.refresh(id));
+  ['deposito', 'entrega', 'seguridad', 'flota', 'config_kpi', 'tml', 'rotura', 'planes', 'prodpick', 'clasif', 'interp', 'ipcam', 'iporig', 'rech_rec', 'rech_det', 'rech_mes', 'rech_seg'].forEach((id) => dash.refresh(id));
 }));
 dash.onData(() => {
-  const ids = ['deposito', 'entrega', 'seguridad', 'flota', 'config_kpi', 'tml', 'rotura', 'planes', 'prodpick', 'clasif', 'interp', 'ipcam', 'iporig', 'rech_rec', 'rech_det', 'rech_mes'];
+  const ids = ['deposito', 'entrega', 'seguridad', 'flota', 'config_kpi', 'tml', 'rotura', 'planes', 'prodpick', 'clasif', 'interp', 'ipcam', 'iporig', 'rech_rec', 'rech_det', 'rech_mes', 'rech_seg'];
   const busy = ids.some((id) => { const d = dash.data(id); return d.status === 'loading' || d.refreshing; });
   document.querySelectorAll('#kp-actualizar').forEach((b) => { b.disabled = busy; b.classList.toggle('is-busy', busy); });
   const caida = ids.some((id) => ['error', 'connect', 'declined'].includes(dash.data(id).status));
@@ -2275,9 +2285,9 @@ dash.loader('rech_det', {
       const fecha = rcIso(r[0]);
       if (!fecha || pdDomingo(fecha)) continue;
       rows.push({ fecha, canal: String(r[1] || ''), sub: String(r[2] || ''), vend: String(r[3] || ''), chofer: String(r[4] || ''), loc: String(r[5] || ''),
-        cli: String(r[6] || ''), razon: String(r[7] || ''), cbt: String(r[8] || ''), motivo: String(r[9] || ''), b: rcNum(r[10]), hl: rcNum(r[11]) });
+        cli: String(r[6] || ''), razon: String(r[7] || ''), cbt: String(r[8] || ''), motivo: String(r[9] || ''), b: rcNum(r[10]), hl: rcNum(r[11]), pl: String(r[12] || '').trim() });
     }
-    return { columns: ['fecha', 'canal', 'sub', 'vend', 'chofer', 'loc', 'cli', 'razon', 'cbt', 'motivo', 'b', 'hl'], rows };
+    return { columns: ['fecha', 'canal', 'sub', 'vend', 'chofer', 'loc', 'cli', 'razon', 'cbt', 'motivo', 'b', 'hl', 'pl'], rows };
   }
 });
 dash.loader('rech_mes', {
@@ -2594,6 +2604,105 @@ dash.draw('rcDetalle', (el) => {
     });
   }
   if (fs.length > LIM) msg('Se muestran ' + LIM + ' de ' + fs.length + ' notas de crédito. Acotá el período o los filtros para ver el resto.');
+});
+
+// ===== Rechazos · seguimiento de rechazos informados en el reparto =====
+dash.loader('rech_seg', {
+  description: 'Lee la hoja Seguimiento rechazos: rechazos informados en el reparto (últimos ~60 días), una fila por día, planilla y cliente con chofer, facturas, motivos, bultos y HL. Saca los domingos.',
+  fn: ({ answer }) => {
+    const values = (answer && answer.values) || [];
+    if (!values.length) throw new Error('La hoja Seguimiento rechazos no devolvió filas.');
+    const rows = [];
+    for (const r of values.slice(1)) {
+      const fecha = rcIso(r[0]);
+      if (!fecha || pdDomingo(fecha)) continue;
+      if (/^800\d{3}$/.test(String(r[4] || '').trim())) continue; // clientes 800xxx = fleteros, no son clientes
+      rows.push({ fecha, pl: String(r[1] || '').trim(), chofer: String(r[2] || ''), pat: String(r[3] || ''), cli: String(r[4] || '').trim(), razon: String(r[5] || ''),
+        loc: String(r[6] || ''), fac: String(r[7] || ''), ped: String(r[8] || ''), mot: String(r[9] || ''), b: rcNum(r[10]), hl: rcNum(r[11]) });
+    }
+    return { columns: ['fecha', 'pl', 'chofer', 'pat', 'cli', 'razon', 'loc', 'fac', 'ped', 'mot', 'b', 'hl'], rows };
+  }
+});
+const RC_SEG_MAX = 30; // días: más viejos que esto sin NC ya no se cuentan como pendientes
+const rcDias = (a, b) => Math.round((new Date(b + 'T12:00:00Z') - new Date(a + 'T12:00:00Z')) / 864e5);
+const rcHoy = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+const rcSegEstado = () => {
+  const S = dash.data('rech_seg'), D = dash.data('rech_det');
+  if (S.status !== 'ok' || !Array.isArray(S.data)) return { status: S.status };
+  if (D.status !== 'ok' || !Array.isArray(D.data)) return { status: D.status === 'ok' ? 'loading' : D.status };
+  const p = dash.params(), hoy = rcHoy();
+  const nc = new Map();
+  for (const r of D.data) {
+    if (!r.pl) continue;
+    const k = r.pl + '|' + r.cli, x = nc.get(k);
+    if (!x) nc.set(k, { fecha: r.fecha, hl: r.hl, b: r.b, mot: new Set([r.motivo]) });
+    else { if (r.fecha < x.fecha) x.fecha = r.fecha; x.hl += r.hl; x.b += r.b; x.mot.add(r.motivo); }
+  }
+  // Si la NC salió con otra planilla, se acepta una NC del mismo cliente hasta 10 días después del reparto.
+  const porCli = new Map();
+  for (const r of D.data) { const a = porCli.get(r.cli) || []; a.push(r); porCli.set(r.cli, a); }
+  const filas = S.data.filter((r) => (!p.rcChofer || r.chofer === p.rcChofer) && (!p.rcLoc || r.loc === p.rcLoc)).map((r) => {
+    let x = nc.get(r.pl + '|' + r.cli);
+    if (!x) {
+      const c = (porCli.get(r.cli) || []).filter((n) => { const d = rcDias(r.fecha, n.fecha); return d >= 0 && d <= 10; });
+      if (c.length) { const f0 = c.reduce((m, n) => (n.fecha < m ? n.fecha : m), c[0].fecha); x = { fecha: f0, hl: d3.sum(c.filter((n) => n.fecha === f0), (n) => n.hl) }; }
+    }
+    return x ? { ...r, conf: true, ncFecha: x.fecha, ncHl: x.hl, dias: Math.max(0, rcDias(r.fecha, x.fecha)) } : { ...r, conf: false, dias: rcDias(r.fecha, hoy) };
+  });
+  return { status: 'ok', filas, hoy, ver: ['pend', 'conf', 'todos'].includes(p.rcSeg) ? p.rcSeg : 'pend' };
+};
+dash.draw('rcSegEstado', (el) => {
+  const cur = rcSegEstado().ver || 'pend';
+  el.replaceChildren(...[['pend', 'Pendientes'], ['conf', 'Confirmados'], ['todos', 'Todos']].map(([k, t]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'kp-chip rc-tog'; b.textContent = t;
+    b.setAttribute('aria-pressed', k === cur ? 'true' : 'false'); b.onclick = () => dash.setParams({ rcSeg: k === 'pend' ? null : k }); return b;
+  }));
+});
+dash.draw('rcSegKpis', (el) => {
+  const E = rcSegEstado();
+  el.replaceChildren();
+  el.classList.toggle('dash-skeleton', E.status === 'loading');
+  if (E.status !== 'ok') return;
+  if (!E.filas.length) { el.textContent = 'Sin rechazos informados en el reparto para estos filtros.'; return; }
+  const conf = E.filas.filter((r) => r.conf), pend = E.filas.filter((r) => !r.conf && r.fecha < E.hoy && r.dias <= RC_SEG_MAX), viejos = E.filas.filter((r) => !r.conf && r.dias > RC_SEG_MAX);
+  const tiles = [
+    { t: 'Rechazos informados', v: pdN0(E.filas.length), u: 'clientes', sub: pdN1(d3.sum(E.filas, (r) => r.hl)) + ' HL · ' + pdN0(d3.sum(E.filas, (r) => r.b)) + ' bultos' },
+    { t: 'Confirmados con NC', v: rcFmtPct(conf.length / E.filas.length), u: '', sub: conf.length + ' clientes · ' + (conf.length ? pdN1(d3.mean(conf, (r) => r.dias)) + ' días promedio hasta la NC' : '—') },
+    { t: 'Pendientes de NC (hasta ' + RC_SEG_MAX + ' días)', v: pdN0(pend.length), u: 'clientes', sub: (pend.length ? pdN1(d3.sum(pend, (r) => r.hl)) + ' HL · el más antiguo, ' + d3.max(pend, (r) => r.dias) + ' días' : 'Sin pendientes de los últimos ' + RC_SEG_MAX + ' días') + (viejos.length ? ' · ' + viejos.length + ' más con más de ' + RC_SEG_MAX + ' días sin NC' : ''), bad: pend.length > 0 }
+  ];
+  for (const t of tiles) {
+    const c = document.createElement('div'); c.className = 'pd-tile rc-tile' + (t.bad ? ' is-bad' : '');
+    const l = document.createElement('span'); l.className = 'pd-tl'; l.textContent = t.t;
+    const v = document.createElement('span'); v.className = 'pd-tv'; v.textContent = t.v; v.dataset.source = 'rech_seg';
+    if (t.u) { const u = document.createElement('small'); u.textContent = ' ' + t.u; v.append(u); }
+    const s = document.createElement('span'); s.className = 'pd-ts'; s.textContent = t.sub;
+    c.append(l, v, s); el.append(c);
+  }
+});
+dash.draw('rcSegTabla', (el) => {
+  const E = rcSegEstado();
+  el.replaceChildren();
+  if (E.status !== 'ok') return;
+  let fs = E.filas;
+  if (E.ver === 'pend') fs = fs.filter((r) => !r.conf && r.dias <= RC_SEG_MAX);
+  if (E.ver === 'conf') fs = fs.filter((r) => r.conf);
+  fs = fs.slice().sort((a, b) => (a.conf - b.conf) || b.dias - a.dias || b.hl - a.hl);
+  const hr = el.createTHead().insertRow();
+  const cols = ['Reparto', 'Estado', 'Días', 'Chofer', 'Cliente', 'Ciudad', 'Facturas', 'Motivos', 'Bultos', 'HL', 'HL en NC'];
+  cols.forEach((t) => { const th = document.createElement('th'); th.textContent = t; hr.append(th); });
+  const tb = el.createTBody();
+  if (!fs.length) { const td = tb.insertRow().insertCell(); td.colSpan = cols.length; td.className = 'kp-muted'; td.textContent = E.ver === 'pend' ? 'No hay rechazos pendientes de NC.' : 'Sin datos.'; return; }
+  const LIM = 300;
+  for (const r of fs.slice(0, LIM)) {
+    const tr = tb.insertRow();
+    const estado = r.conf ? 'NC ' + KP.dm(r.ncFecha) : (r.fecha >= E.hoy ? 'En curso' : 'Pendiente');
+    [KP.dm(r.fecha), estado, r.conf ? String(r.dias) : (r.fecha >= E.hoy ? '—' : String(r.dias)), r.chofer, r.cli + ' · ' + r.razon, r.loc, r.fac, r.mot, pdN1(r.b), pdN2(r.hl), r.conf ? pdN2(r.ncHl) : '—'].forEach((t, i) => {
+      const td = tr.insertCell(); td.textContent = t;
+      if (i === 1) td.className = r.conf ? 'is-ok kp-nowrap' : (r.fecha >= E.hoy ? 'kp-nowrap' : 'is-bad kp-nowrap');
+      else if (i === 4 || i === 6 || i === 7) td.className = 'kp-wrap'; else td.className = 'kp-nowrap';
+    });
+  }
+  if (fs.length > LIM) { const td = tb.insertRow().insertCell(); td.colSpan = cols.length; td.className = 'kp-muted'; td.textContent = 'Se muestran ' + LIM + ' de ' + fs.length + '. Filtrá por chofer o ciudad para ver el resto.'; }
 });
 
 // ===== Depósito · Interplantas =====
