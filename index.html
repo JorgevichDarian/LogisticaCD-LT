@@ -2350,7 +2350,7 @@ const rcEstado = () => {
   const per = (m) => (modo === 'anio' ? m.slice(0, 4) : m);
   const pers = Array.from(new Set(meses.map(per))).sort();
   const ok = (v) => typeof v === 'string' && pers.includes(v);
-  let desde = ok(p.rcDesdeM) ? p.rcDesdeM : pers[Math.max(0, pers.length - (modo === 'anio' ? 5 : 12))];
+  let desde = ok(p.rcDesdeM) ? p.rcDesdeM : pers[0]; // por defecto, desde el primer mes cargado (enero 2025)
   let hasta = ok(p.rcHastaM) ? p.rcHastaM : pers[pers.length - 1];
   if (modo === 'anio' && p.rcDesdeM && !ok(p.rcDesdeM)) desde = per(p.rcDesdeM);
   if (modo === 'anio' && p.rcHastaM && !ok(p.rcHastaM)) hasta = per(p.rcHastaM);
