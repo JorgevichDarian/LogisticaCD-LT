@@ -162,6 +162,14 @@ img { max-width: 100%; }
 .rc-medida { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
 .rc-tog[aria-pressed="true"] { background: #1a1d22; color: #fff; border-color: #1a1d22; }
 .rc-bar { background: color-mix(in srgb, #e5534b 28%, transparent); }
+.rc-mot tbody tr.rc-mot-m { cursor: pointer; }
+.rc-mot tbody tr.rc-mot-m th { text-align: left; white-space: nowrap; }
+.rc-mot tbody tr.rc-mot-m th .rc-car { display: inline-block; width: 1.1em; color: var(--color-fg-muted); transition: transform .15s; }
+.rc-mot tbody tr.rc-mot-m[aria-expanded="true"] th .rc-car { transform: rotate(90deg); }
+.rc-mot tbody tr.rc-mot-m[aria-expanded="true"] th, .rc-mot tbody tr.rc-mot-m[aria-expanded="true"] td { font-weight: 600; }
+.rc-mot tbody tr.rc-mot-c th { text-align: left; font-weight: 400; padding-left: 2.2em; white-space: normal; min-width: 240px; }
+.rc-mot tbody tr.rc-mot-c th, .rc-mot tbody tr.rc-mot-c td { background: color-mix(in srgb, var(--color-fg-muted) 6%, transparent); font-size: 12px; }
+.rc-mot thead th.kp-l { text-align: left; }
 .rc-prom { margin: 4px 6px 0; }
 .rc-nota:empty { display: none; }
 #rech-seguimiento .kp-table th, #rech-seguimiento .kp-table td, #rech-detalle .kp-table th, #rech-detalle .kp-table td { text-align: left; }
@@ -328,7 +336,8 @@ img { max-width: 100%; }
     rech_rec: { planilla: RECHAZOS_CHESS, hoja: 'Reciente', rango: 'A1:L' },
     rech_det: { planilla: RECHAZOS_CHESS, hoja: 'Rechazos recientes', rango: 'A1:N' },
     rech_mes: { planilla: RECHAZOS_CHESS, hoja: 'Mensual', rango: 'A1:J' },
-    rech_seg: { planilla: RECHAZOS_CHESS, hoja: 'Seguimiento rechazos', rango: 'A1:M' }
+    rech_seg: { planilla: RECHAZOS_CHESS, hoja: 'Seguimiento rechazos', rango: 'A1:M' },
+    rech_mot: { planilla: RECHAZOS_CHESS, hoja: 'Motivos clientes', rango: 'A1:H' }
   };
   // Minutos que se reutiliza una lectura antes de volver a pedirla a la planilla (el botón "Actualizar datos" la fuerza).
   const MINUTOS_CACHE = 60;
@@ -478,7 +487,7 @@ img { max-width: 100%; }
     <h1 class="lt-ttl"><b>Logística Total SRL</b><span>Tablero KPI diario</span></h1>
     <div class="lt-hright" id="estado-datos">
       <span class="lt-chip">Último día con datos: <b data-draw="ultimoDia" data-source="estado">—</b></span>
-      <span class="lt-chip" id="kp-version" title="Versión del tablero: cambia cada vez que se publica una actualización">Versión <b>1.1 · 29/12/2026</b></span>
+      <span class="lt-chip" id="kp-version" title="Versión del tablero: cambia cada vez que se publica una actualización">Versión <b>1.2 · 29/12/2026</b></span>
       <span class="lt-chip"><span class="lt-dot is-ok" id="kp-conn-ok">Google Sheets en línea</span><span class="lt-dot is-bad" id="kp-conn-bad" hidden>Sin conexión con Google Sheets</span></span>
       <button type="button" class="lt-chip lt-click" id="kp-actualizar">⟳ Actualizar datos</button>
     </div>
@@ -625,6 +634,12 @@ img { max-width: 100%; }
       <p class="kp-sub">Quién y dónde se concentra el rechazo en el período elegido. Ordenado por HL rechazados.</p>
       <div class="rc-medida" data-draw="rcVerPor"></div>
       <div class="kp-scroll"><table class="kp-table pd-rank" data-draw="rcApertura" data-source="rech_mes rech_rec rech_det" aria-label="Apertura de rechazos"></table></div>
+    </section>
+
+    <section class="kp-sec" id="rech-motivos">
+      <h2 class="kp-h2">Rechazos por motivo</h2>
+      <p class="kp-sub" data-draw="rcMotSub">Tocá un motivo para ver los clientes afectados.</p>
+      <div class="kp-scroll"><table class="kp-table rc-mot" data-draw="rcMotivos" data-source="rech_det rech_mot" aria-label="Rechazos por motivo y cliente"></table></div>
     </section>
 
     <section class="kp-sec" id="rech-seguimiento">
@@ -1345,10 +1360,10 @@ dash.draw('tablaDiaria', (el) => {
 });
 
 document.querySelectorAll('#kp-actualizar').forEach((b) => b.addEventListener('click', () => {
-  ['deposito', 'entrega', 'seguridad', 'flota', 'config_kpi', 'tml', 'rotura', 'planes', 'prodpick', 'clasif', 'interp', 'ipcam', 'iporig', 'rech_rec', 'rech_det', 'rech_mes', 'rech_seg'].forEach((id) => dash.refresh(id));
+  ['deposito', 'entrega', 'seguridad', 'flota', 'config_kpi', 'tml', 'rotura', 'planes', 'prodpick', 'clasif', 'interp', 'ipcam', 'iporig', 'rech_rec', 'rech_det', 'rech_mes', 'rech_seg', 'rech_mot'].forEach((id) => dash.refresh(id));
 }));
 dash.onData(() => {
-  const ids = ['deposito', 'entrega', 'seguridad', 'flota', 'config_kpi', 'tml', 'rotura', 'planes', 'prodpick', 'clasif', 'interp', 'ipcam', 'iporig', 'rech_rec', 'rech_det', 'rech_mes', 'rech_seg'];
+  const ids = ['deposito', 'entrega', 'seguridad', 'flota', 'config_kpi', 'tml', 'rotura', 'planes', 'prodpick', 'clasif', 'interp', 'ipcam', 'iporig', 'rech_rec', 'rech_det', 'rech_mes', 'rech_seg', 'rech_mot'];
   const busy = ids.some((id) => { const d = dash.data(id); return d.status === 'loading' || d.refreshing; });
   document.querySelectorAll('#kp-actualizar').forEach((b) => { b.disabled = busy; b.classList.toggle('is-busy', busy); });
   const caida = ids.some((id) => ['error', 'connect', 'declined'].includes(dash.data(id).status));
@@ -2291,6 +2306,20 @@ dash.loader('rech_det', {
     return { columns: ['fecha', 'canal', 'sub', 'vend', 'chofer', 'loc', 'cli', 'razon', 'cbt', 'motivo', 'b', 'hl', 'pl'], rows };
   }
 });
+dash.loader('rech_mot', {
+  description: 'Lee la hoja Motivos clientes de Rechazos Chess: por mes, canal, motivo y cliente, bultos y HL rechazados y cantidad de notas de crédito. Ya viene sin domingos.',
+  fn: ({ answer }) => {
+    const values = (answer && answer.values) || [];
+    if (!values.length) throw new Error('La hoja Motivos clientes no devolvió filas.');
+    const rows = [];
+    for (const r of values.slice(1)) {
+      const mes = String(r[0] || '').trim();
+      if (!/^\d{4}-\d{2}$/.test(mes)) continue;
+      rows.push({ mes, canal: String(r[1] || ''), motivo: String(r[2] || ''), cli: String(r[3] || ''), razon: String(r[4] || ''), b: rcNum(r[5]), hl: rcNum(r[6]), n: rcNum(r[7]) });
+    }
+    return { columns: ['mes', 'canal', 'motivo', 'cli', 'razon', 'b', 'hl', 'n'], rows };
+  }
+});
 dash.loader('rech_mes', {
   description: 'Lee la hoja Mensual de Rechazos Chess: por mes y canal, totales y aperturas por una dimensión a la vez (Subcanal, Vendedor, Chofer, Localidad, Motivo), con bultos, HL y pedidos facturados y rechazados. Ya viene sin domingos.',
   fn: ({ answer }) => {
@@ -2580,6 +2609,89 @@ dash.draw('rcApertura', (el) => {
     const lbl = document.createElement('b'); lbl.textContent = totR ? pdN1((r.rhl / totR) * 100) + '%' : '—';
     tdp.append(bar, lbl);
   }
+});
+
+// ===== Rechazos por motivo, con los clientes de cada motivo =====
+const rcMotAbiertos = new Set();
+const rcMotDatos = () => {
+  const E = rcEstado();
+  if (E.status !== 'ok' || E.vacio) return { E, status: E.status };
+  if (E.modo === 'dia') {
+    const D = dash.data('rech_det');
+    if (D.status !== 'ok' || !Array.isArray(D.data)) return { E, status: D.status };
+    const fs = D.data.filter((r) => r.fecha >= E.desde && r.fecha <= E.hasta && E.pasaDims(r)).map((r) => ({ motivo: r.motivo, cli: r.cli, razon: r.razon, b: r.b, hl: r.hl, n: 1 }));
+    return { E, status: 'ok', fs };
+  }
+  const M = dash.data('rech_mot');
+  if (M.status !== 'ok' || !Array.isArray(M.data)) return { E, status: M.status };
+  const fs = M.data.filter((r) => (!E.canal || r.canal === E.canal) && E.per(r.mes) >= E.desde && E.per(r.mes) <= E.hasta);
+  return { E, status: 'ok', fs, sinFiltro: E.filtros.map((d) => d.t.toLowerCase()) };
+};
+dash.draw('rcMotSub', (el) => {
+  const X = rcMotDatos();
+  let t = 'Tocá un motivo para ver los clientes afectados. Ordenado por HL rechazados.';
+  if (X.status === 'ok' && X.E.modo !== 'dia') {
+    t += ' Por mes o año cada nota de crédito cuenta en el mes en que se hizo.';
+    if (X.sinFiltro && X.sinFiltro.length) t += ' Acá sólo se aplica el filtro de canal (no el de ' + X.sinFiltro.join(', ') + '): usá Período: Día para combinarlos.';
+  }
+  el.textContent = t;
+});
+dash.draw('rcMotivos', (el) => {
+  const X = rcMotDatos();
+  el.replaceChildren();
+  el.classList.toggle('dash-skeleton', X.status === 'loading');
+  if (X.status !== 'ok') return;
+  const cols = ['Motivo', 'HL rech.', 'Bultos rech.', 'Notas de crédito', 'Clientes', 'Parte del rechazo (HL)'];
+  const hr = el.createTHead().insertRow();
+  cols.forEach((t, i) => { const th = document.createElement('th'); th.textContent = t; if (!i) th.className = 'kp-l'; hr.append(th); });
+  const tb = el.createTBody();
+  if (!X.fs.length) { const td = tb.insertRow().insertCell(); td.colSpan = cols.length; td.className = 'kp-l kp-muted'; td.textContent = 'Sin rechazos en el período.'; return; }
+  const motivos = Array.from(d3.group(X.fs, (r) => r.motivo || 'Sin motivo'), ([k, v]) => {
+    const cl = Array.from(d3.group(v, (r) => r.cli), ([c, w]) => ({ c, razon: w[0].razon, b: d3.sum(w, (r) => r.b), hl: d3.sum(w, (r) => r.hl), n: d3.sum(w, (r) => r.n) }))
+      .sort((a, b) => b.hl - a.hl || b.b - a.b);
+    return { k, b: d3.sum(v, (r) => r.b), hl: d3.sum(v, (r) => r.hl), n: d3.sum(v, (r) => r.n), cl };
+  }).sort((a, b) => b.hl - a.hl || b.b - a.b);
+  const totHl = d3.sum(motivos, (m) => m.hl) || 1, maxHl = d3.max(motivos, (m) => m.hl) || 1;
+  const barra = (td, v, max, tot) => {
+    td.className = 'pd-barcell';
+    const bar = document.createElement('span'); bar.className = 'pd-bar rc-bar'; bar.style.width = Math.max(0, Math.round((v / max) * 100)) + '%';
+    const lbl = document.createElement('b'); lbl.textContent = pdN1((v / tot) * 100) + '%';
+    td.append(bar, lbl);
+  };
+  const LIM = 50;
+  for (const m of motivos) {
+    const tr = tb.insertRow(); tr.className = 'rc-mot-m'; tr.dataset.key = m.k; tr.tabIndex = 0;
+    const abierto = rcMotAbiertos.has(m.k);
+    tr.setAttribute('aria-expanded', abierto ? 'true' : 'false');
+    const th = document.createElement('th'); const car = document.createElement('span'); car.className = 'rc-car'; car.textContent = '▸'; th.append(car, m.k); tr.append(th);
+    [pdN2(m.hl), pdN0(m.b), pdN0(m.n), pdN0(m.cl.length)].forEach((t) => { tr.insertCell().textContent = t; });
+    barra(tr.insertCell(), m.hl, maxHl, totHl);
+    const hijos = [];
+    m.cl.slice(0, LIM).forEach((c) => {
+      const r = tb.insertRow(); r.className = 'rc-mot-c'; r.hidden = !abierto;
+      const h = document.createElement('th'); h.textContent = c.c + ' · ' + (c.razon || '(sin nombre)'); r.append(h);
+      [pdN2(c.hl), pdN0(c.b), pdN0(c.n), ''].forEach((t) => { r.insertCell().textContent = t; });
+      barra(r.insertCell(), c.hl, m.cl[0].hl || 1, m.hl || 1);
+      hijos.push(r);
+    });
+    if (m.cl.length > LIM) {
+      const r = tb.insertRow(); r.className = 'rc-mot-c'; r.hidden = !abierto;
+      const td = r.insertCell(); td.colSpan = cols.length; td.className = 'kp-l kp-muted';
+      td.textContent = 'Y ' + pdN0(m.cl.length - LIM) + ' clientes más con menos HL rechazados.';
+      hijos.push(r);
+    }
+    const toggle = () => {
+      const ab = tr.getAttribute('aria-expanded') !== 'true';
+      tr.setAttribute('aria-expanded', ab ? 'true' : 'false');
+      hijos.forEach((r) => { r.hidden = !ab; });
+      if (ab) rcMotAbiertos.add(m.k); else rcMotAbiertos.delete(m.k);
+    };
+    tr.onclick = toggle;
+    tr.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } };
+  }
+  const trT = tb.insertRow(); trT.className = 'pd-sel';
+  const thT = document.createElement('th'); thT.className = 'kp-l'; thT.textContent = 'Total'; trT.append(thT);
+  [pdN2(d3.sum(motivos, (m) => m.hl)), pdN0(d3.sum(motivos, (m) => m.b)), pdN0(d3.sum(motivos, (m) => m.n)), pdN0(new Set(X.fs.map((r) => r.cli)).size), ''].forEach((t) => { trT.insertCell().textContent = t; });
 });
 
 dash.draw('rcDetalle', (el) => {
