@@ -607,7 +607,7 @@ img { max-width: 100%; }
 
   <section class="kp-view" id="vista-rech" role="tabpanel" hidden>
     <div class="rc-filtros" id="rech-filtros" data-draw="rcFiltros" data-source="rech_mes rech_rec"></div>
-    <p class="kp-lead" id="rech-titulo"><b data-draw="rcTitulo">Rechazos</b>. Rechazo = notas de crédito de liquidación (todos los motivos) sobre lo facturado. Supermercado = Supermercados y Mayoristas SMK; el resto es Minorista. Sin domingos.</p>
+    <p class="kp-lead" id="rech-titulo"><b data-draw="rcTitulo">Rechazos</b>. Rechazo = notas de crédito de liquidación (todos los motivos) sobre lo facturado. Cada rechazo se asigna al día de la entrega que rechaza (misma planilla y cliente), aunque la NC se haga días después. Un pedido cuenta como rechazado sólo si el rechazo es total. Supermercado = Supermercados y Mayoristas SMK; el resto es Minorista. Sin domingos.</p>
     <p class="kp-sub rc-nota" data-draw="rcNota"></p>
     <div class="pd-tiles" id="rech-kpis" data-draw="rcKpis" data-source="rech_mes rech_rec"></div>
 
@@ -2444,7 +2444,7 @@ dash.draw('rcKpis', (el) => {
   const tiles = [
     { t: 'Rechazo HL', v: rcPct(a.rhl, a.vhl), vb: rcPct(b.rhl, b.vhl), sub: pdN1(a.rhl) + ' HL de ' + pdN0(a.vhl) + ' facturados', obj },
     { t: 'Rechazo bultos', v: rcPct(a.rb, a.vb), vb: rcPct(b.rb, b.vb), sub: pdN0(a.rb) + ' bultos de ' + pdN0(a.vb) },
-    { t: 'Pedidos con rechazo', v: rcPct(a.rp, a.vp), vb: rcPct(b.rp, b.vp), sub: pdN0(a.rp) + ' de ' + pdN0(a.vp) + ' pedidos (cliente por día)' }
+    { t: 'Pedidos rechazados (total)', v: rcPct(a.rp, a.vp), vb: rcPct(b.rp, b.vp), sub: pdN0(a.rp) + ' de ' + pdN0(a.vp) + ' pedidos rechazados completos' }
   ];
   for (const t of tiles) {
     const c = document.createElement('div'); c.className = 'pd-tile rc-tile';
@@ -2489,7 +2489,7 @@ dash.draw('rcEvolucion', (el) => {
   const fmt = (v) => pdN1(v) + '%';
   pdBarras(el, datos, { aria: 'Rechazo por período', ref: obj ? obj * 100 : null, refTxt: obj ? 'Objetivo ' + pdN2(obj * 100) + '%' : null, fmtEje: fmt, fmtX: (k) => rcCortoPer(E, k), anchoEtiqueta: E.modo === 'dia' ? 44 : 56,
     etiquetas: datos.length <= 16 ? (d) => pdN1(d.v) + '%' : null,
-    tip: (d) => rcNomPer(E, d.k) + ': ' + pdN2(d.v) + '% · ' + pdN1(d.rhl) + ' HL, ' + pdN0(d.rb) + ' bultos y ' + d.rp + ' pedidos rechazados' });
+    tip: (d) => rcNomPer(E, d.k) + ': ' + pdN2(d.v) + '% · ' + pdN1(d.rhl) + ' HL, ' + pdN0(d.rb) + ' bultos y ' + d.rp + ' pedidos rechazados completos' });
   if (tot[m.d]) {
     const prom = (tot[m.n] / tot[m.d]) * 100;
     const p = document.createElement('p'); p.className = 'kp-sub rc-prom'; p.textContent = 'Promedio del período: ' + pdN2(prom) + '%' + (obj ? ' · Objetivo: ≤ ' + pdN2(obj * 100) + '%' : '');
@@ -2503,7 +2503,7 @@ dash.draw('rcTabla', (el) => {
   if (E.status !== 'ok' || E.vacio) return;
   const obj = rcObjetivo(E.canal);
   const hr = el.createTHead().insertRow();
-  ['Período', 'Bultos fact.', 'Bultos rech.', '% bultos', 'HL fact.', 'HL rech.', '% HL', 'Pedidos', 'Pedidos rech.', '% pedidos'].forEach((t, i) => { const th = document.createElement('th'); th.textContent = t; if (!i) th.className = 'kp-l'; hr.append(th); });
+  ['Período', 'Bultos fact.', 'Bultos rech.', '% bultos', 'HL fact.', 'HL rech.', '% HL', 'Pedidos', 'Rech. totales', '% pedidos'].forEach((t, i) => { const th = document.createElement('th'); th.textContent = t; if (!i) th.className = 'kp-l'; hr.append(th); });
   const tb = el.createTBody();
   const filas = rcPorPeriodo(E).reverse();
   const fila = (nombre, d, cls) => {
@@ -2556,7 +2556,7 @@ dash.draw('rcApertura', (el) => {
   }
   const tot = rcSuma(E.filas);
   const hr = el.createTHead().insertRow();
-  const cols = soloRech ? [ver.t, 'HL rech.', 'Bultos rech.', 'Pedidos rech.', 'Parte del rechazo (HL)'] : [ver.t, 'HL fact.', 'HL rech.', '% HL', 'Bultos rech.', '% bultos', 'Pedidos rech.', '% pedidos', 'Parte del rechazo (HL)'];
+  const cols = soloRech ? [ver.t, 'HL rech.', 'Bultos rech.', 'Clientes con NC', 'Parte del rechazo (HL)'] : [ver.t, 'HL fact.', 'HL rech.', '% HL', 'Bultos rech.', '% bultos', 'Rech. totales', '% pedidos', 'Parte del rechazo (HL)'];
   cols.forEach((t, i) => { const th = document.createElement('th'); th.textContent = t; if (!i) th.className = 'kp-l'; hr.append(th); });
   const tb = el.createTBody();
   if (aviso || !filas.length) { const td = tb.insertRow().insertCell(); td.colSpan = cols.length; td.className = 'kp-l kp-muted'; td.textContent = aviso || 'Sin datos en el período.'; return; }
