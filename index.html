@@ -170,6 +170,9 @@ img { max-width: 100%; }
 .rc-mot tbody tr.rc-mot-c th { text-align: left; font-weight: 400; padding-left: 2.2em; white-space: normal; min-width: 240px; }
 .rc-mot tbody tr.rc-mot-c th, .rc-mot tbody tr.rc-mot-c td { background: color-mix(in srgb, var(--color-fg-muted) 6%, transparent); font-size: 12px; }
 .rc-mot thead th.kp-l { text-align: left; }
+.co-cli tbody tr.rc-mot-m td.co-neg, .co-cli td.co-neg { color: var(--color-bad); }
+.co-cli tbody tr.rc-mot-m td.co-vend { text-align: left; white-space: nowrap; font-weight: 400; color: var(--color-fg-muted); }
+#como-filtros input[type=search] { min-width: 200px; }
 .rc-prom { margin: 4px 6px 0; }
 .rc-nota:empty { display: none; }
 #rech-seguimiento .kp-table th, #rech-seguimiento .kp-table td, #rech-detalle .kp-table th, #rech-detalle .kp-table td { text-align: left; }
@@ -337,7 +340,8 @@ img { max-width: 100%; }
     rech_det: { planilla: RECHAZOS_CHESS, hoja: 'Rechazos recientes', rango: 'A1:N' },
     rech_mes: { planilla: RECHAZOS_CHESS, hoja: 'Mensual', rango: 'A1:J' },
     rech_seg: { planilla: RECHAZOS_CHESS, hoja: 'Seguimiento rechazos', rango: 'A1:M' },
-    rech_mot: { planilla: RECHAZOS_CHESS, hoja: 'Motivos clientes', rango: 'A1:H' }
+    rech_mot: { planilla: RECHAZOS_CHESS, hoja: 'Motivos clientes', rango: 'A1:H' },
+    como_env: { planilla: RECHAZOS_CHESS, hoja: 'Comodatos envases', rango: 'A1:H' }
   };
   // Minutos que se reutiliza una lectura antes de volver a pedirla a la planilla (el botón "Actualizar datos" la fuerza).
   const MINUTOS_CACHE = 60;
@@ -487,7 +491,7 @@ img { max-width: 100%; }
     <h1 class="lt-ttl"><b>Logística Total SRL</b><span>Tablero KPI diario</span></h1>
     <div class="lt-hright" id="estado-datos">
       <span class="lt-chip">Último día con datos: <b data-draw="ultimoDia" data-source="estado">—</b></span>
-      <span class="lt-chip" id="kp-version" title="Versión del tablero: cambia cada vez que se publica una actualización">Versión <b>1.2 · 29/12/2026</b></span>
+      <span class="lt-chip" id="kp-version" title="Versión del tablero: cambia cada vez que se publica una actualización">Versión <b>1.3 · 30/12/2026</b></span>
       <span class="lt-chip"><span class="lt-dot is-ok" id="kp-conn-ok">Google Sheets en línea</span><span class="lt-dot is-bad" id="kp-conn-bad" hidden>Sin conexión con Google Sheets</span></span>
       <button type="button" class="lt-chip lt-click" id="kp-actualizar">⟳ Actualizar datos</button>
     </div>
@@ -495,7 +499,7 @@ img { max-width: 100%; }
   <nav class="lt-nav" id="navegacion" role="tablist" aria-label="Vistas">
     <button type="button" role="tab" data-tab="vista-info" aria-selected="false">INFO</button>
     <div class="lt-grp"><span>RUTINA LOGÍSTICA</span><button type="button" role="tab" data-tab="vista-tablero" aria-selected="true">Tablero del día</button><button type="button" role="tab" data-tab="vista-tabla" aria-selected="false">Tabla por período</button></div>
-    <div class="lt-grp"><span>ENTREGA</span><button type="button" role="tab" data-tab="vista-matinal" aria-selected="false">Matinal Entrega</button><button type="button" role="tab" data-tab="vista-rech" aria-selected="false">Rechazos</button></div>
+    <div class="lt-grp"><span>ENTREGA</span><button type="button" role="tab" data-tab="vista-matinal" aria-selected="false">Matinal Entrega</button><button type="button" role="tab" data-tab="vista-rech" aria-selected="false">Rechazos</button><button type="button" role="tab" data-tab="vista-como" aria-selected="false">Comodatos</button></div>
     <div class="lt-grp"><span>DEPÓSITO</span><button type="button" role="tab" data-tab="vista-prod" aria-selected="false">Productividad Picking</button><button type="button" role="tab" data-tab="vista-clasif" aria-selected="false">Productividad Clasificación</button><button type="button" role="tab" data-tab="vista-interp" aria-selected="false">Interplantas</button></div>
     <button type="button" role="tab" data-tab="vista-config" aria-selected="false">CONFIGURACIÓN</button>
   </nav>
@@ -654,6 +658,28 @@ img { max-width: 100%; }
       <h2 class="kp-h2">Detalle de rechazos</h2>
       <p class="kp-sub">Cada nota de crédito de rechazo con su motivo. Disponible para los últimos 60 días, en la vista por día.</p>
       <div class="kp-scroll"><table class="kp-table pl-table" data-draw="rcDetalle" data-source="rech_det" aria-label="Detalle de notas de crédito de rechazo"></table></div>
+    </section>
+  </section>
+
+  <section class="kp-view" id="vista-como" role="tabpanel" hidden>
+    <div class="rc-filtros" id="como-filtros" data-draw="coFiltros" data-source="como_env"></div>
+    <p class="kp-lead" id="como-titulo"><b data-draw="coTitulo">Comodatos de envases y paletas</b>. Entregado = comprobantes COMOD; devuelto = CTRCO de esos mismos artículos (sin heladeras ni equipos). Cantidades en bultos. El <b>saldo</b> es entregado menos devuelto desde el 01/01/2025 hasta el final del período elegido: no incluye lo que cada cliente tenía antes de 2025, por eso puede dar negativo.</p>
+    <div class="pd-tiles" id="como-kpis" data-draw="coKpis" data-source="como_env"></div>
+
+    <section class="kp-sec" id="como-clientes">
+      <h2 class="kp-h2">Comodatos por cliente</h2>
+      <p class="kp-sub">Clientes con saldo o con movimientos en el período, ordenados por saldo. Tocá un cliente para ver el detalle por artículo.</p>
+      <div class="kp-scroll"><table class="kp-table rc-mot co-cli" data-draw="coClientes" data-source="como_env" aria-label="Comodatos por cliente"></table></div>
+    </section>
+
+    <section class="kp-sec" id="como-articulos">
+      <h2 class="kp-h2">Por artículo</h2>
+      <div class="kp-scroll"><table class="kp-table pd-rank pd-rank-cl" data-draw="coArticulos" data-source="como_env" aria-label="Comodatos por artículo"></table></div>
+    </section>
+
+    <section class="kp-sec" id="como-periodos">
+      <h2 class="kp-h2">Movimientos por período</h2>
+      <div class="kp-scroll"><table class="kp-table" data-draw="coPeriodos" data-source="como_env" aria-label="Comodatos por período"></table></div>
     </section>
   </section>
 
@@ -1215,7 +1241,7 @@ dash.draw('matrix', (el) => {
 (() => {
 
 (() => {
-  const ids = ['vista-tablero', 'vista-tabla', 'vista-matinal', 'vista-rech', 'vista-prod', 'vista-clasif', 'vista-interp', 'vista-info', 'vista-config'];
+  const ids = ['vista-tablero', 'vista-tabla', 'vista-matinal', 'vista-rech', 'vista-como', 'vista-prod', 'vista-clasif', 'vista-interp', 'vista-info', 'vista-config'];
   const show = (id, link) => {
     if (!ids.includes(id)) id = ids[0];
     document.querySelectorAll('.kp-view').forEach((s) => { s.hidden = s.id !== id; });
@@ -1360,10 +1386,10 @@ dash.draw('tablaDiaria', (el) => {
 });
 
 document.querySelectorAll('#kp-actualizar').forEach((b) => b.addEventListener('click', () => {
-  ['deposito', 'entrega', 'seguridad', 'flota', 'config_kpi', 'tml', 'rotura', 'planes', 'prodpick', 'clasif', 'interp', 'ipcam', 'iporig', 'rech_rec', 'rech_det', 'rech_mes', 'rech_seg', 'rech_mot'].forEach((id) => dash.refresh(id));
+  ['deposito', 'entrega', 'seguridad', 'flota', 'config_kpi', 'tml', 'rotura', 'planes', 'prodpick', 'clasif', 'interp', 'ipcam', 'iporig', 'rech_rec', 'rech_det', 'rech_mes', 'rech_seg', 'rech_mot', 'como_env'].forEach((id) => dash.refresh(id));
 }));
 dash.onData(() => {
-  const ids = ['deposito', 'entrega', 'seguridad', 'flota', 'config_kpi', 'tml', 'rotura', 'planes', 'prodpick', 'clasif', 'interp', 'ipcam', 'iporig', 'rech_rec', 'rech_det', 'rech_mes', 'rech_seg', 'rech_mot'];
+  const ids = ['deposito', 'entrega', 'seguridad', 'flota', 'config_kpi', 'tml', 'rotura', 'planes', 'prodpick', 'clasif', 'interp', 'ipcam', 'iporig', 'rech_rec', 'rech_det', 'rech_mes', 'rech_seg', 'rech_mot', 'como_env'];
   const busy = ids.some((id) => { const d = dash.data(id); return d.status === 'loading' || d.refreshing; });
   document.querySelectorAll('#kp-actualizar').forEach((b) => { b.disabled = busy; b.classList.toggle('is-busy', busy); });
   const caida = ids.some((id) => ['error', 'connect', 'declined'].includes(dash.data(id).status));
@@ -2717,6 +2743,212 @@ dash.draw('rcDetalle', (el) => {
     });
   }
   if (fs.length > LIM) msg('Se muestran ' + LIM + ' de ' + fs.length + ' notas de crédito. Acotá el período o los filtros para ver el resto.');
+});
+
+// ===== Comodatos de envases y paletas por cliente =====
+dash.loader('como_env', {
+  description: 'Lee la hoja Comodatos envases de Rechazos Chess: por día, cliente y artículo, bultos de envases y paletas entregados en comodato (COMOD) y devueltos (CTRCO), desde el 01/01/2025.',
+  fn: ({ answer }) => {
+    const values = (answer && answer.values) || [];
+    if (!values.length) throw new Error('La hoja Comodatos envases no devolvió filas.');
+    const rows = [];
+    for (const r of values.slice(1)) {
+      const fecha = rcIso(r[0]);
+      if (!fecha) continue;
+      rows.push({ fecha, cli: String(r[1] || ''), razon: String(r[2] || ''), vend: String(r[3] || ''), chofer: String(r[4] || ''), art: String(r[5] || ''), ent: rcNum(r[6]), dev: rcNum(r[7]) });
+    }
+    return { columns: ['fecha', 'cli', 'razon', 'vend', 'chofer', 'art', 'ent', 'dev'], rows };
+  }
+});
+const coFmt = (v) => (Math.abs(v - Math.round(v)) < 0.05 ? pdN0(Math.round(v)) : pdN1(v));
+const coEstado = () => {
+  const p = dash.params();
+  const D = dash.data('como_env');
+  const modo = ['dia', 'mes', 'anio'].includes(p.coModo) ? p.coModo : 'mes';
+  if (D.status !== 'ok' || !Array.isArray(D.data)) return { status: D.status, modo };
+  if (!D.data.length) return { status: 'ok', modo, vacio: true };
+  // vendedor de cada cliente = el de su último movimiento
+  const ult = new Map();
+  for (const r of D.data) { const u = ult.get(r.cli); if (!u || r.fecha >= u.fecha) ult.set(r.cli, { fecha: r.fecha, vend: r.vend, razon: r.razon }); }
+  const fechas = Array.from(new Set(D.data.map((r) => r.fecha))).sort();
+  const per = (f) => (modo === 'dia' ? f : modo === 'mes' ? f.slice(0, 7) : f.slice(0, 4));
+  const pers = Array.from(new Set(fechas.map(per))).sort();
+  let desde, hasta;
+  if (modo === 'dia') {
+    const ok = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+    const last = fechas[fechas.length - 1];
+    desde = ok(p.coDesde) ? p.coDesde : rcIsoMas(last, -29); hasta = ok(p.coHasta) ? p.coHasta : last;
+    if (desde < fechas[0]) desde = fechas[0];
+    if (hasta > last) hasta = last;
+  } else {
+    const norm = (v) => (typeof v === 'string' ? (modo === 'anio' ? v.slice(0, 4) : v.slice(0, 7)) : '');
+    desde = pers.includes(norm(p.coDesdeM)) ? norm(p.coDesdeM) : pers[0];
+    hasta = pers.includes(norm(p.coHastaM)) ? norm(p.coHastaM) : pers[pers.length - 1];
+  }
+  if (desde > hasta) desde = hasta;
+  const art = p.coArt || '', vend = p.coVend || '', q = String(p.coCli || '').trim().toLowerCase();
+  const pasa = (r) => (!art || r.art === art) && (!vend || (ult.get(r.cli) || {}).vend === vend) &&
+    (!q || r.cli.includes(q) || ((ult.get(r.cli) || {}).razon || '').toLowerCase().includes(q));
+  const base = D.data.filter(pasa);
+  const enPer = (r) => per(r.fecha) >= desde && per(r.fecha) <= hasta;
+  const hastaSaldo = (r) => per(r.fecha) <= hasta;
+  return { status: 'ok', modo, per, pers, fechas, desde, hasta, art, vend, q, ult, todos: D.data, base,
+    mov: base.filter(enPer), saldo: base.filter(hastaSaldo) };
+};
+const coNomPer = (E, k) => (E.modo === 'dia' ? KP.diaLargo(k) : E.modo === 'mes' ? pdNomMes(k) : k);
+const coFinPer = (E) => (E.modo === 'dia' ? KP.dmy(E.hasta) : E.modo === 'mes' ? 'fin de ' + pdNomMes(E.hasta) : 'fin de ' + E.hasta);
+
+dash.draw('coFiltros', (el) => {
+  const p = dash.params(), E = coEstado();
+  el.replaceChildren();
+  const campo = (txt, ctrl) => { const l = document.createElement('label'); l.className = 'kp-field'; l.append(txt, ctrl); el.append(l); return ctrl; };
+  const select = (opts, val, onch, aria) => { const s = document.createElement('select'); s.className = 'dash-select'; s.setAttribute('aria-label', aria); s.replaceChildren(...opts.map(([v, t]) => new Option(t, v))); s.value = val; s.onchange = () => onch(s.value); return s; };
+  campo('Período', select([['dia', 'Día'], ['mes', 'Mes'], ['anio', 'Año']], E.modo, (v) => dash.setParams({ coModo: v === 'mes' ? null : v }), 'Período'));
+  if (E.status !== 'ok' || E.vacio) return;
+  if (E.modo === 'dia') {
+    const inp = (val, key) => { const i = document.createElement('input'); i.type = 'date'; i.value = val; i.min = E.fechas[0]; i.max = E.fechas[E.fechas.length - 1]; i.onchange = () => dash.setParams({ [key]: i.value || null }); return i; };
+    campo('Desde', inp(E.desde, 'coDesde'));
+    campo('Hasta', inp(E.hasta, 'coHasta'));
+  } else {
+    const ops = E.pers.slice().reverse().map((k) => [k, E.modo === 'mes' ? pdNomMes(k) : k]);
+    campo('Desde', select(ops, E.desde, (v) => dash.setParams({ coDesdeM: v }), 'Desde'));
+    campo('Hasta', select(ops, E.hasta, (v) => dash.setParams({ coHastaM: v }), 'Hasta'));
+  }
+  const arts = Array.from(d3.rollup(E.todos, (v) => d3.sum(v, (r) => r.ent), (r) => r.art)).sort((a, b) => b[1] - a[1]).map((d) => d[0]);
+  campo('Artículo', select([['', 'Todos'], ...arts.map((v) => [v, v])], E.art, (v) => dash.setParams({ coArt: v || null }), 'Artículo'));
+  const vends = Array.from(new Set(Array.from(E.ult.values()).map((u) => u.vend))).filter(Boolean).sort();
+  if (E.vend && !vends.includes(E.vend)) vends.unshift(E.vend);
+  campo('Vendedor', select([['', 'Todos'], ...vends.map((v) => [v, v])], E.vend, (v) => dash.setParams({ coVend: v || null }), 'Vendedor'));
+  const s = document.createElement('input'); s.type = 'search'; s.placeholder = 'Código o nombre'; s.value = p.coCli || '';
+  let tmo; s.oninput = () => { clearTimeout(tmo); tmo = setTimeout(() => dash.setParams({ coCli: s.value.trim() || null }), 400); };
+  campo('Cliente', s);
+  if (p.coArt || p.coVend || p.coCli) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'kp-chip rc-limpiar'; b.textContent = 'Quitar filtros';
+    b.onclick = () => dash.setParams({ coArt: null, coVend: null, coCli: null });
+    el.append(b);
+  }
+});
+dash.draw('coTitulo', (el) => {
+  const E = coEstado();
+  if (E.status !== 'ok' || E.vacio) { el.textContent = 'Comodatos de envases y paletas'; return; }
+  const rango = E.desde === E.hasta ? coNomPer(E, E.desde) : coNomPer(E, E.desde) + ' a ' + coNomPer(E, E.hasta);
+  el.textContent = 'Comodatos de envases y paletas · ' + rango + [E.art, E.vend].filter(Boolean).map((x) => ' · ' + x).join('');
+});
+dash.draw('coKpis', (el) => {
+  const E = coEstado();
+  el.replaceChildren();
+  el.classList.toggle('dash-skeleton', E.status === 'loading');
+  if (E.status !== 'ok' || E.vacio) return;
+  const ent = d3.sum(E.mov, (r) => r.ent), dev = d3.sum(E.mov, (r) => r.dev);
+  const saldoCli = d3.rollup(E.saldo, (v) => d3.sum(v, (r) => r.ent - r.dev), (r) => r.cli);
+  const saldo = d3.sum(Array.from(saldoCli.values()));
+  const conSaldo = Array.from(saldoCli.values()).filter((v) => v > 0.5).length;
+  const tiles = [
+    { t: 'Entregado', v: coFmt(ent), u: 'bultos', sub: pdN0(new Set(E.mov.filter((r) => r.ent).map((r) => r.cli)).size) + ' clientes en el período' },
+    { t: 'Devuelto', v: coFmt(dev), u: 'bultos', sub: pdN0(new Set(E.mov.filter((r) => r.dev).map((r) => r.cli)).size) + ' clientes en el período' },
+    { t: 'Neto del período', v: coFmt(ent - dev), u: 'bultos', sub: 'Entregado menos devuelto', bad: ent - dev > 0 },
+    { t: 'Saldo en clientes', v: coFmt(saldo), u: 'bultos', sub: pdN0(conSaldo) + ' clientes con saldo al ' + coFinPer(E) + ' (desde 01/2025)' }
+  ];
+  for (const t of tiles) {
+    const d = document.createElement('div'); d.className = 'pd-tile pd-tile-cl';
+    const l = document.createElement('span'); l.className = 'pd-tl'; l.textContent = t.t;
+    const v = document.createElement('span'); v.className = 'pd-tv'; v.textContent = t.v + ' '; const sm = document.createElement('small'); sm.textContent = t.u; v.append(sm); v.dataset.source = 'como_env';
+    const s = document.createElement('span'); s.className = 'kp-sub'; s.textContent = t.sub;
+    d.append(l, v, s); el.append(d);
+  }
+});
+const coAbiertos = new Set();
+dash.draw('coClientes', (el) => {
+  const E = coEstado();
+  el.replaceChildren();
+  el.classList.toggle('dash-skeleton', E.status === 'loading');
+  if (E.status !== 'ok' || E.vacio) return;
+  const cols = ['Cliente', 'Vendedor', 'Entregado', 'Devuelto', 'Neto período', 'Saldo al ' + coFinPer(E), 'Último mov.'];
+  const hr = el.createTHead().insertRow();
+  cols.forEach((t, i) => { const th = document.createElement('th'); th.textContent = t; if (i < 2) th.className = 'kp-l'; hr.append(th); });
+  const tb = el.createTBody();
+  const agrupar = (rs, enPer) => {
+    const m = new Map();
+    for (const r of rs) {
+      const x = m.get(r.k) || { k: r.k, ent: 0, dev: 0, saldo: 0, ultimo: '' };
+      if (enPer(r)) { x.ent += r.ent; x.dev += r.dev; }
+      x.saldo += r.ent - r.dev; if (r.fecha > x.ultimo) x.ultimo = r.fecha;
+      m.set(r.k, x);
+    }
+    return Array.from(m.values());
+  };
+  const enPer = (r) => E.per(r.fecha) >= E.desde;
+  const porCli = d3.group(E.saldo, (r) => r.cli);
+  let clientes = Array.from(porCli, ([cli, rs]) => {
+    const t = agrupar(rs.map((r) => ({ ...r, k: cli })), enPer)[0];
+    const arts = agrupar(rs.map((r) => ({ ...r, k: r.art })), enPer).filter((a) => Math.abs(a.saldo) > 0.05 || a.ent || a.dev).sort((a, b) => b.saldo - a.saldo || b.ent - a.ent);
+    const u = E.ult.get(cli) || {};
+    return { ...t, cli, razon: u.razon || '', vend: u.vend || '', arts };
+  }).filter((c) => Math.abs(c.saldo) > 0.05 || c.ent || c.dev).sort((a, b) => b.saldo - a.saldo || b.ent - a.ent);
+  if (!clientes.length) { const td = tb.insertRow().insertCell(); td.colSpan = cols.length; td.className = 'kp-l kp-muted'; td.textContent = 'Sin comodatos para los filtros elegidos.'; return; }
+  const LIM = 150, total = clientes.length;
+  const num = (tr, v, neg) => { const td = tr.insertCell(); td.textContent = coFmt(v); if (neg && v < -0.05) td.className = 'co-neg'; return td; };
+  for (const c of clientes.slice(0, LIM)) {
+    const tr = tb.insertRow(); tr.className = 'rc-mot-m'; tr.tabIndex = 0;
+    const ab = coAbiertos.has(c.cli); tr.setAttribute('aria-expanded', ab ? 'true' : 'false');
+    const th = document.createElement('th'); const car = document.createElement('span'); car.className = 'rc-car'; car.textContent = '▸';
+    th.append(car, c.cli + ' · ' + (c.razon || '(sin nombre)')); tr.append(th);
+    const tv = tr.insertCell(); tv.className = 'co-vend'; tv.textContent = c.vend;
+    num(tr, c.ent); num(tr, c.dev); num(tr, c.ent - c.dev, true); num(tr, c.saldo, true);
+    tr.insertCell().textContent = c.ultimo ? KP.dmy(c.ultimo) : '';
+    const hijos = c.arts.map((a) => {
+      const r = tb.insertRow(); r.className = 'rc-mot-c'; r.hidden = !ab;
+      const h = document.createElement('th'); h.textContent = a.k; r.append(h); r.insertCell();
+      num(r, a.ent); num(r, a.dev); num(r, a.ent - a.dev, true); num(r, a.saldo, true);
+      r.insertCell().textContent = a.ultimo ? KP.dmy(a.ultimo) : '';
+      return r;
+    });
+    const toggle = () => { const x = tr.getAttribute('aria-expanded') !== 'true'; tr.setAttribute('aria-expanded', x ? 'true' : 'false'); hijos.forEach((r) => { r.hidden = !x; }); if (x) coAbiertos.add(c.cli); else coAbiertos.delete(c.cli); };
+    tr.onclick = toggle; tr.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } };
+  }
+  if (total > LIM) { const td = tb.insertRow().insertCell(); td.colSpan = cols.length; td.className = 'kp-l kp-muted'; td.textContent = 'Se muestran ' + LIM + ' de ' + pdN0(total) + ' clientes. Buscá un cliente o filtrá por vendedor o artículo para ver el resto.'; }
+  const trT = tb.insertRow(); trT.className = 'pd-sel';
+  const thT = document.createElement('th'); thT.textContent = 'Total (' + pdN0(total) + ' clientes)'; trT.append(thT); trT.insertCell();
+  const s = (f) => d3.sum(clientes, f);
+  num(trT, s((c) => c.ent)); num(trT, s((c) => c.dev)); num(trT, s((c) => c.ent - c.dev), true); num(trT, s((c) => c.saldo), true); trT.insertCell();
+});
+dash.draw('coArticulos', (el) => {
+  const E = coEstado();
+  el.replaceChildren();
+  if (E.status !== 'ok' || E.vacio) return;
+  const cols = ['Artículo', 'Entregado', 'Devuelto', 'Neto período', 'Saldo al ' + coFinPer(E), 'Clientes con saldo'];
+  const hr = el.createTHead().insertRow();
+  cols.forEach((t, i) => { const th = document.createElement('th'); th.textContent = t; if (!i) th.className = 'kp-l'; hr.append(th); });
+  const tb = el.createTBody();
+  const filas = Array.from(d3.group(E.saldo, (r) => r.art), ([k, v]) => {
+    const mv = v.filter((r) => E.per(r.fecha) >= E.desde);
+    const porCli = d3.rollup(v, (w) => d3.sum(w, (r) => r.ent - r.dev), (r) => r.cli);
+    return { k, ent: d3.sum(mv, (r) => r.ent), dev: d3.sum(mv, (r) => r.dev), saldo: d3.sum(v, (r) => r.ent - r.dev), n: Array.from(porCli.values()).filter((x) => x > 0.5).length };
+  }).filter((r) => r.ent || r.dev || Math.abs(r.saldo) > 0.05).sort((a, b) => b.saldo - a.saldo);
+  if (!filas.length) { const td = tb.insertRow().insertCell(); td.colSpan = cols.length; td.className = 'kp-l kp-muted'; td.textContent = 'Sin datos.'; return; }
+  for (const r of filas) {
+    const tr = tb.insertRow(); const th = document.createElement('th'); th.textContent = r.k; tr.append(th);
+    [coFmt(r.ent), coFmt(r.dev), coFmt(r.ent - r.dev), coFmt(r.saldo), pdN0(r.n)].forEach((t) => { tr.insertCell().textContent = t; });
+  }
+});
+dash.draw('coPeriodos', (el) => {
+  const E = coEstado();
+  el.replaceChildren();
+  if (E.status !== 'ok' || E.vacio) return;
+  const cols = ['Período', 'Entregado', 'Devuelto', 'Neto', 'Saldo al cierre', 'Clientes con entrega', 'Clientes con devolución'];
+  const hr = el.createTHead().insertRow();
+  cols.forEach((t, i) => { const th = document.createElement('th'); th.textContent = t; if (!i) th.className = 'kp-l'; hr.append(th); });
+  const tb = el.createTBody();
+  const g = d3.group(E.base, (r) => E.per(r.fecha));
+  let acum = 0; const filas = [];
+  for (const k of E.pers) {
+    const v = g.get(k) || []; const ent = d3.sum(v, (r) => r.ent), dev = d3.sum(v, (r) => r.dev); acum += ent - dev;
+    if (k >= E.desde && k <= E.hasta) filas.push({ k, ent, dev, saldo: acum, ce: new Set(v.filter((r) => r.ent).map((r) => r.cli)).size, cd: new Set(v.filter((r) => r.dev).map((r) => r.cli)).size });
+  }
+  filas.reverse().forEach((r) => {
+    const tr = tb.insertRow(); const th = document.createElement('th'); th.className = 'kp-l'; th.textContent = coNomPer(E, r.k); tr.append(th);
+    [coFmt(r.ent), coFmt(r.dev), coFmt(r.ent - r.dev), coFmt(r.saldo), pdN0(r.ce), pdN0(r.cd)].forEach((t) => { tr.insertCell().textContent = t; });
+  });
 });
 
 // ===== Rechazos · seguimiento de rechazos informados en el reparto =====
