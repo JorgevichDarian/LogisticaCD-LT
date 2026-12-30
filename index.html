@@ -520,7 +520,7 @@ img { max-width: 100%; }
     <h1 class="lt-ttl"><b>Logística Total SRL</b><span>Tablero KPI diario</span></h1>
     <div class="lt-hright" id="estado-datos">
       <span class="lt-chip">Último día con datos: <b data-draw="ultimoDia" data-source="estado">—</b></span>
-      <span class="lt-chip" id="kp-version" title="Versión del tablero: cambia cada vez que se publica una actualización">Versión <b>2.2 · 30/12/2026</b></span>
+      <span class="lt-chip" id="kp-version" title="Versión del tablero: cambia cada vez que se publica una actualización">Versión <b>2.3 · 30/12/2026</b></span>
       <span class="lt-chip"><span class="lt-dot is-ok" id="kp-conn-ok">Google Sheets en línea</span><span class="lt-dot is-bad" id="kp-conn-bad" hidden>Sin conexión con Google Sheets</span></span>
       <button type="button" class="lt-chip lt-click" id="kp-actualizar">⟳ Actualizar datos</button>
     </div>
@@ -3325,7 +3325,7 @@ dash.draw('boKpis', (el) => {
   const C = E.camiones, cap = d3.sum(C, (c) => c.cap), pal = d3.sum(C, (c) => c.v1.pal), flota = cap ? pal / cap : null;
   const enObj = C.filter((c) => c.pct >= BO_OBJ && c.pct <= 1).length, bajo = C.filter((c) => c.pct < BO_OBJ).length, sobre = C.filter((c) => c.pct > 1).length;
   const tiles = [
-    { t: 'Ocupación 1ra vuelta', v: boPct(flota), sub: pdN1(pal) + ' de ' + pdN0(cap) + ' pallets · objetivo 80%', st: flota !== null ? (flota >= BO_OBJ ? 'is-ok' : 'is-bad') : '' },
+    { t: 'Ocupación 1ra vuelta', v: boPct(flota), sub: 'Promedio ' + pdN1(C.length ? pal / C.length : 0) + ' pallets por camión · ' + pdN1(pal) + ' de ' + pdN0(cap) + ' pallets · objetivo 80%', st: flota !== null ? (flota >= BO_OBJ ? 'is-ok' : 'is-bad') : '' },
     { t: 'Camiones en objetivo', v: enObj + ' de ' + C.length, sub: 'entre 80% y 100% de la capacidad', st: '' },
     { t: 'Debajo del 80%', v: String(bajo), sub: 'bodega poco aprovechada', st: bajo ? 'is-bad' : 'is-ok' },
     { t: 'Sobre la capacidad', v: String(sobre), sub: 'más pallets que posiciones', st: sobre ? 'is-bad' : 'is-ok' },
