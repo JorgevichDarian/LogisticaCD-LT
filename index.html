@@ -173,6 +173,26 @@ img { max-width: 100%; }
 .co-cli tbody tr.rc-mot-m td.co-neg, .co-cli td.co-neg { color: var(--color-bad); }
 .co-cli tbody tr.rc-mot-m td.co-vend { text-align: left; white-space: nowrap; font-weight: 400; color: var(--color-fg-muted); }
 #como-filtros input[type=search] { min-width: 200px; }
+.bo-barra { display: flex; gap: var(--cds-gap-md); align-items: center; flex-wrap: wrap; margin: 4px 0; }
+.bo-leyenda { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--color-fg-muted); }
+.bo-leyenda i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.bo-grupo { margin: 16px 0 8px; font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); }
+.bo-grupo small { font-weight: 400; color: var(--color-fg-muted); font-size: 13px; }
+.bo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--cds-gap-md); }
+.bo-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 10px; padding: 12px 14px 8px; }
+.bo-card.bo-semi { grid-column: span 2; }
+@media (max-width: 760px) { .bo-card.bo-semi { grid-column: auto; } }
+.bo-card h3 { margin: 0; font-size: 16px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.bo-card h3 small { font-weight: 500; color: var(--color-fg-muted); font-size: 12px; }
+.bo-pct { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bo-pct.is-ok { color: var(--color-ok); } .bo-pct.is-bad { color: var(--color-bad); }
+.bo-vt { font-size: 12px; color: var(--color-fg-muted); display: flex; justify-content: space-between; gap: 8px; margin-top: 2px; }
+.bo-vt b { color: var(--color-fg); font-weight: 600; }
+.bo-aviso { color: var(--color-bad); font-weight: 600; white-space: nowrap; }
+.bo-card svg { display: block; width: 100%; height: auto; max-height: 280px; margin: 0 auto; }
+.bo-card.bo-semi svg { max-height: 320px; }
+#bod-tabla td.is-ok { color: var(--color-ok); font-weight: 600; } #bod-tabla td.is-bad { color: var(--color-bad); font-weight: 600; }
+.bo-tip { position: fixed; pointer-events: none; background: #1a1d22; color: #fff; padding: 8px 10px; border-radius: 8px; font-size: 12px; line-height: 1.45; max-width: 260px; opacity: 0; transition: opacity .12s; z-index: 50; }
 .co-cli tbody tr.rc-mot-c.co-grp th, .co-cli tbody tr.rc-mot-c.co-grp td { font-weight: 600; }
 .co-cli tbody tr.rc-mot-c.co-sub th, .co-cli tbody tr.rc-mot-c.co-sub td { font-weight: 600; font-style: italic; }
 .co-cli tbody tr.rc-mot-c.co-sub th { padding-left: 3.4em; }
@@ -349,7 +369,8 @@ img { max-width: 100%; }
     rech_mes: { planilla: RECHAZOS_CHESS, hoja: 'Mensual', rango: 'A1:J' },
     rech_seg: { planilla: RECHAZOS_CHESS, hoja: 'Seguimiento rechazos', rango: 'A1:M' },
     rech_mot: { planilla: RECHAZOS_CHESS, hoja: 'Motivos clientes', rango: 'A1:H' },
-    como_env: { planilla: RECHAZOS_CHESS, hoja: 'Comodatos envases', rango: 'A1:H' }
+    como_env: { planilla: RECHAZOS_CHESS, hoja: 'Comodatos envases', rango: 'A1:H' },
+    bodega: { planilla: RECHAZOS_CHESS, hoja: 'Ocupación bodega', rango: 'A1:G' }
   };
   // Minutos que se reutiliza una lectura antes de volver a pedirla a la planilla (el botón "Actualizar datos" la fuerza).
   const MINUTOS_CACHE = 60;
@@ -499,7 +520,7 @@ img { max-width: 100%; }
     <h1 class="lt-ttl"><b>Logística Total SRL</b><span>Tablero KPI diario</span></h1>
     <div class="lt-hright" id="estado-datos">
       <span class="lt-chip">Último día con datos: <b data-draw="ultimoDia" data-source="estado">—</b></span>
-      <span class="lt-chip" id="kp-version" title="Versión del tablero: cambia cada vez que se publica una actualización">Versión <b>1.5 · 30/12/2026</b></span>
+      <span class="lt-chip" id="kp-version" title="Versión del tablero: cambia cada vez que se publica una actualización">Versión <b>1.6 · 30/12/2026</b></span>
       <span class="lt-chip"><span class="lt-dot is-ok" id="kp-conn-ok">Google Sheets en línea</span><span class="lt-dot is-bad" id="kp-conn-bad" hidden>Sin conexión con Google Sheets</span></span>
       <button type="button" class="lt-chip lt-click" id="kp-actualizar">⟳ Actualizar datos</button>
     </div>
@@ -507,7 +528,7 @@ img { max-width: 100%; }
   <nav class="lt-nav" id="navegacion" role="tablist" aria-label="Vistas">
     <button type="button" role="tab" data-tab="vista-info" aria-selected="false">INFO</button>
     <div class="lt-grp"><span>RUTINA LOGÍSTICA</span><button type="button" role="tab" data-tab="vista-tablero" aria-selected="true">Tablero del día</button><button type="button" role="tab" data-tab="vista-tabla" aria-selected="false">Tabla por período</button></div>
-    <div class="lt-grp"><span>ENTREGA</span><button type="button" role="tab" data-tab="vista-matinal" aria-selected="false">Matinal Entrega</button><button type="button" role="tab" data-tab="vista-rech" aria-selected="false">Rechazos</button><button type="button" role="tab" data-tab="vista-como" aria-selected="false">Comodatos</button></div>
+    <div class="lt-grp"><span>ENTREGA</span><button type="button" role="tab" data-tab="vista-matinal" aria-selected="false">Matinal Entrega</button><button type="button" role="tab" data-tab="vista-rech" aria-selected="false">Rechazos</button><button type="button" role="tab" data-tab="vista-como" aria-selected="false">Comodatos</button><button type="button" role="tab" data-tab="vista-bod" aria-selected="false">Ocupación bodega</button></div>
     <div class="lt-grp"><span>DEPÓSITO</span><button type="button" role="tab" data-tab="vista-prod" aria-selected="false">Productividad Picking</button><button type="button" role="tab" data-tab="vista-clasif" aria-selected="false">Productividad Clasificación</button><button type="button" role="tab" data-tab="vista-interp" aria-selected="false">Interplantas</button></div>
     <button type="button" role="tab" data-tab="vista-config" aria-selected="false">CONFIGURACIÓN</button>
   </nav>
@@ -694,6 +715,36 @@ img { max-width: 100%; }
     <section class="kp-sec" id="como-periodos">
       <h2 class="kp-h2">Movimientos por período</h2>
       <div class="kp-scroll"><table class="kp-table" data-draw="coPeriodos" data-source="como_env" aria-label="Comodatos por período"></table></div>
+    </section>
+  </section>
+
+  <section class="kp-view" id="vista-bod" role="tabpanel" hidden>
+    <div class="rc-filtros" id="bod-filtros" data-draw="boFiltros" data-source="bodega"></div>
+    <p class="kp-lead"><b data-draw="boTitulo">Ocupación de bodega</b>. Pallets equivalentes cargados en cada camión: por cada artículo, bultos ÷ bultos por pallet (LoToROS), con la primera vuelta y la recarga de LoToDeliver. Objetivo: <b>80%</b> de la capacidad en pallets. En el liviano y en los normales las 2 posiciones de adelante quedan libres; lo que pasa la capacidad se dibuja en rojo, primero en esas posiciones y después en un segundo nivel.</p>
+    <div class="pd-tiles" data-draw="boKpis" data-source="bodega"></div>
+    <div class="bo-barra">
+      <div class="bo-leyenda">
+        <span><i style="background:#257de0"></i>Primera vuelta</span>
+        <span><i style="background:#f47230"></i>Recarga</span>
+        <span><i style="background:#dc3c3d"></i>Sobre la capacidad</span>
+        <span><i style="background:#d9dde3;border:1px solid #8b929c"></i>Posición vacía</span>
+        <span><i style="background:repeating-linear-gradient(45deg,#eef0f3 0 3px,#c3c8cf 3px 5px)"></i>Libre adelante (no se carga)</span>
+      </div>
+      <span style="flex:1"></span>
+      <div class="rc-medida" data-draw="boOrden"></div>
+    </div>
+    <div data-draw="boCamiones" data-source="bodega"></div>
+
+    <section class="kp-sec" id="bod-evolucion">
+      <h2 class="kp-h2">Ocupación diaria de la flota</h2>
+      <p class="kp-sub">Primera vuelta: pallets cargados sobre la capacidad de todos los camiones del día. La línea punteada es el objetivo del 80%.</p>
+      <div class="pd-chart" data-draw="boEvolucion" data-source="bodega"></div>
+    </section>
+
+    <section class="kp-sec" id="bod-tabla">
+      <h2 class="kp-h2">Detalle por camión</h2>
+      <div class="kp-scroll"><table class="kp-table" data-draw="boTabla" data-source="bodega" aria-label="Ocupación de bodega por camión"></table></div>
+      <p class="kp-sub" data-draw="boOtros"></p>
     </section>
   </section>
 
@@ -1255,7 +1306,7 @@ dash.draw('matrix', (el) => {
 (() => {
 
 (() => {
-  const ids = ['vista-tablero', 'vista-tabla', 'vista-matinal', 'vista-rech', 'vista-como', 'vista-prod', 'vista-clasif', 'vista-interp', 'vista-info', 'vista-config'];
+  const ids = ['vista-tablero', 'vista-tabla', 'vista-matinal', 'vista-rech', 'vista-como', 'vista-bod', 'vista-prod', 'vista-clasif', 'vista-interp', 'vista-info', 'vista-config'];
   const show = (id, link) => {
     if (!ids.includes(id)) id = ids[0];
     document.querySelectorAll('.kp-view').forEach((s) => { s.hidden = s.id !== id; });
@@ -1400,10 +1451,10 @@ dash.draw('tablaDiaria', (el) => {
 });
 
 document.querySelectorAll('#kp-actualizar').forEach((b) => b.addEventListener('click', () => {
-  ['deposito', 'entrega', 'seguridad', 'flota', 'config_kpi', 'tml', 'rotura', 'planes', 'prodpick', 'clasif', 'interp', 'ipcam', 'iporig', 'rech_rec', 'rech_det', 'rech_mes', 'rech_seg', 'rech_mot', 'como_env'].forEach((id) => dash.refresh(id));
+  ['deposito', 'entrega', 'seguridad', 'flota', 'config_kpi', 'tml', 'rotura', 'planes', 'prodpick', 'clasif', 'interp', 'ipcam', 'iporig', 'rech_rec', 'rech_det', 'rech_mes', 'rech_seg', 'rech_mot', 'como_env', 'bodega'].forEach((id) => dash.refresh(id));
 }));
 dash.onData(() => {
-  const ids = ['deposito', 'entrega', 'seguridad', 'flota', 'config_kpi', 'tml', 'rotura', 'planes', 'prodpick', 'clasif', 'interp', 'ipcam', 'iporig', 'rech_rec', 'rech_det', 'rech_mes', 'rech_seg', 'rech_mot', 'como_env'];
+  const ids = ['deposito', 'entrega', 'seguridad', 'flota', 'config_kpi', 'tml', 'rotura', 'planes', 'prodpick', 'clasif', 'interp', 'ipcam', 'iporig', 'rech_rec', 'rech_det', 'rech_mes', 'rech_seg', 'rech_mot', 'como_env', 'bodega'];
   const busy = ids.some((id) => { const d = dash.data(id); return d.status === 'loading' || d.refreshing; });
   document.querySelectorAll('#kp-actualizar').forEach((b) => { b.disabled = busy; b.classList.toggle('is-busy', busy); });
   const caida = ids.some((id) => ['error', 'connect', 'declined'].includes(dash.data(id).status));
@@ -3014,6 +3065,236 @@ dash.draw('coPeriodos', (el) => {
     const tr = tb.insertRow(); const th = document.createElement('th'); th.className = 'kp-l'; th.textContent = coNomPer(E, r.k); tr.append(th);
     [coFmt(r.ent), coFmt(r.dev), coFmt(r.ent - r.dev), coFmt(r.saldo), pdN0(r.ce), pdN0(r.cd)].forEach((t) => { tr.insertCell().textContent = t; });
   });
+});
+
+// ===== Ocupación de bodega por camión (LoToDeliver + bultos por pallet de LoToROS) =====
+dash.loader('bodega', {
+  description: 'Lee la hoja Ocupación bodega de Rechazos Chess: por día, camión y vuelta (1ra vuelta o recarga), clientes, bultos y pallets equivalentes.',
+  fn: ({ answer }) => {
+    const values = (answer && answer.values) || [];
+    if (!values.length) throw new Error('La hoja Ocupación bodega no devolvió filas.');
+    const rows = [];
+    for (const r of values.slice(1)) {
+      const fecha = rcIso(r[0]);
+      if (!fecha || !r[1]) continue;
+      rows.push({ fecha, pat: String(r[1]).trim().toUpperCase(), rec: /recarga/i.test(String(r[2] || '')), cli: rcNum(r[3]), bul: rcNum(r[4]), pal: rcNum(r[5]), sin: rcNum(r[6]) });
+    }
+    return { columns: ['fecha', 'pat', 'rec', 'cli', 'bul', 'pal', 'sin'], rows };
+  }
+});
+const BO_OBJ = 0.8;
+const BO_TIPOS = {
+  liviano: { nombre: 'Camión liviano', libres: 2, nota: '6 pallets + 2 posiciones libres adelante' },
+  normal: { nombre: 'Camiones normales', libres: 2, nota: '8 pallets + 2 posiciones libres adelante' },
+  balancin: { nombre: 'Camiones con eje balancín', libres: 0 },
+  semi: { nombre: 'Tractor con semirremolque', libres: 0 }
+};
+const BO_TIPO_DE = { AG886MO: 'liviano', OHD015: 'balancin', AF673MY: 'balancin', KZC470: 'balancin', LLM881: 'semi', KSS856: 'semi' };
+const BO_CAP = { KSS856: 24, LLM881: 24, AF673MY: 14, OHD015: 14, KZC470: 12, AG886MO: 6 };
+const BO_ORDEN_TIPOS = ['liviano', 'normal', 'balancin', 'semi'];
+const BO_NO_CAMION = /^(LOG\d+|AAA111)$/; // segundas vueltas genéricas de Chess y venta mostrador
+const boPct = (v) => (v === null || !isFinite(v) ? '—' : Math.round(v * 100) + '%');
+const boEstadoPct = (p) => (p > 1 ? 'is-bad' : p >= BO_OBJ ? 'is-ok' : 'is-bad');
+
+const boEstado = () => {
+  const D = dash.data('bodega'), p = dash.params();
+  if (D.status !== 'ok' || !Array.isArray(D.data)) return { status: D.status };
+  const fechas = Array.from(new Set(D.data.map((r) => r.fecha))).sort();
+  if (!fechas.length) return { status: 'ok', vacio: true };
+  const fecha = fechas.includes(p.boFecha) ? p.boFecha : fechas[fechas.length - 1];
+  const camiones = [], otros = [];
+  const armar = (rows) => {
+    const cams = [], ots = [], por = {};
+    rows.forEach((r) => { (por[r.pat] = por[r.pat] || {})[r.rec ? 'rec' : 'v1'] = r; });
+    Object.keys(por).forEach((pat) => {
+      const x = por[pat];
+      if (BO_NO_CAMION.test(pat)) { ots.push({ pat, ...(x.v1 || x.rec) }); return; }
+      const t = BO_TIPO_DE[pat] || 'normal', cap = BO_CAP[pat] || 8;
+      const v1 = x.v1 || { cli: 0, bul: 0, pal: 0 };
+      cams.push({ pat, t, cap, v1, rec: x.rec || null, pct: v1.pal / cap });
+    });
+    return { cams, ots };
+  };
+  const dia = armar(D.data.filter((r) => r.fecha === fecha));
+  const serie = fechas.map((f) => {
+    const a = armar(D.data.filter((r) => r.fecha === f)).cams;
+    const cap = d3.sum(a, (c) => c.cap), pal = d3.sum(a, (c) => c.v1.pal);
+    return { fecha: f, pct: cap ? pal / cap : null, n: a.length, enObj: a.filter((c) => c.pct >= BO_OBJ && c.pct <= 1).length };
+  });
+  return { status: 'ok', fechas, fecha, camiones: dia.cams, otros: dia.ots, serie };
+};
+
+// --- dibujo isométrico ---
+const BO_C30 = Math.cos(Math.PI / 6);
+const boIso = (x, y, z, s) => [(x - y) * BO_C30 * s, (x + y) * 0.5 * s - z * s];
+const boPoly = (pts, fill, stroke, extra) => '<polygon points="' + pts.map((q) => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ') + '" fill="' + fill + '"' + (stroke ? ' stroke="' + stroke + '" stroke-width="1"' : '') + (extra || '') + '/>';
+const boCaja = (x0, x1, y0, y1, z0, z1, s, col) => {
+  const P = (x, y, z) => boIso(x, y, z, s);
+  return boPoly([P(x0, y1, z0), P(x1, y1, z0), P(x1, y1, z1), P(x0, y1, z1)], col[2]) +
+    boPoly([P(x1, y0, z0), P(x1, y1, z0), P(x1, y1, z1), P(x1, y0, z1)], col[1]) +
+    boPoly([P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1)], col[0]);
+};
+const BO_COL = { v1: ['#5aa0ee', '#1a5fae', '#257de0'], rec: ['#f89a68', '#c4561d', '#f47230'], over: ['#ec7b7c', '#a82829', '#dc3c3d'], cab: ['#4a505a', '#1e2126', '#2b2f36'] };
+let boSvgN = 0;
+function boCamionSVG(t, cap, pal, tipo) {
+  const libres = BO_TIPOS[t].libres, pisos = cap + libres;
+  const filas = Math.ceil(pisos / 2), PL = 1.2, PW = 1.0, H = 1.25, gap = 0.08;
+  const L = filas * PL + 0.2, W = 2 * PW + 0.2, s = 22, semi = t === 'semi', liv = t === 'liviano';
+  const cabL = liv ? 1.5 : 1.8, cabH = liv ? 2.2 : 2.6, cab0 = semi ? -3.4 : -cabL, cab1 = semi ? -3.4 + cabL : -0.15, zP = semi ? 0.35 : 0;
+  const P = (x, y, z) => boIso(x, y, z, s), id = 'bo-ray' + (boSvgN++);
+  const pts = [P(cab0 - 0.3, 0, 0), P(L, 0, 0), P(cab0 - 0.3, W, 0), P(L, W, -0.6), P(cab0, 0.1, cabH), P(0, 0, zP + H * 2 + 0.1), P(L, 0, zP + H * 1.9)];
+  const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+  const minX = Math.min(...xs) - 6, maxX = Math.max(...xs) + 6, minY = Math.min(...ys) - 6, maxY = Math.max(...ys) + 10;
+  let g = boPoly([P(cab0 - 0.3, -0.2, 0), P(L + 0.3, -0.2, 0), P(L + 0.3, W + 0.2, 0), P(cab0 - 0.3, W + 0.2, 0)], 'rgba(0,0,0,.07)');
+  const rueda = (x, r) => { r = r || 0.42; const c = P(x, W + 0.02, -0.15); return '<ellipse cx="' + c[0].toFixed(1) + '" cy="' + c[1].toFixed(1) + '" rx="' + (r * s * BO_C30).toFixed(1) + '" ry="' + (r * 1.19 * s).toFixed(1) + '" fill="#2b2f36" transform="rotate(-30 ' + c[0].toFixed(1) + ' ' + c[1].toFixed(1) + ')"/>'; };
+  if (semi) g += boCaja(cab0, 0.6, 0.35, W - 0.35, -0.3, 0.05, s, ['#6b717b', '#3d424a', '#555b64']);
+  g += boCaja(cab0, cab1, 0.1, W - 0.1, 0, cabH, s, BO_COL.cab);
+  g += boPoly([P(cab1, 0.3, cabH * 0.55), P(cab1, W - 0.3, cabH * 0.55), P(cab1, W - 0.3, cabH * 0.9), P(cab1, 0.3, cabH * 0.9)], '#9fc3e8', null, ' fill-opacity=".8"');
+  g += boCaja(0, L, 0, W, zP - 0.35, zP, s, ['#d9dde3', '#9aa1ab', '#b7bdc6']);
+  g += boPoly([P(0, 0, zP), P(L, 0, zP), P(L, 0, zP + H * 1.9), P(0, 0, zP + H * 1.9)], '#eef0f3', '#c3c8cf');
+  g += boPoly([P(0, 0, zP), P(0, W, zP), P(0, W, zP + H * 1.9), P(0, 0, zP + H * 1.9)], '#e4e7eb', '#c3c8cf');
+  const pos = [];
+  for (let f = 0; f < filas; f++) for (let c = 0; c < 2; c++) if (pos.length < pisos) pos.push({ x0: 0.1 + f * PL + gap / 2, y0: 0.1 + c * PW + gap / 2, z: zP });
+  const reserv = pos.slice(0, libres), carga = pos.slice(libres);
+  const piso = (q, fill, stroke, extra) => boPoly([P(q.x0, q.y0, q.z + 0.01), P(q.x0 + PL - gap, q.y0, q.z + 0.01), P(q.x0 + PL - gap, q.y0 + PW - gap, q.z + 0.01), P(q.x0, q.y0 + PW - gap, q.z + 0.01)], fill, stroke, extra);
+  carga.forEach((q) => { g += piso(q, 'none', '#9aa1ab', ' stroke-dasharray="3 2"'); });
+  reserv.forEach((q) => { g += piso(q, 'url(#' + id + ')', '#b6bcc5'); });
+  const enPiso = Math.min(pal, cap); let extra = Math.max(0, pal - cap);
+  const cajas = [];
+  carga.forEach((q, i) => { const h = Math.max(0, Math.min(1, enPiso - i)); if (h > 0) cajas.push({ ...q, z0: q.z, h: h * H, col: BO_COL[tipo] }); });
+  reserv.forEach((q, i) => { const h = Math.max(0, Math.min(1, extra - i)); if (h > 0) cajas.push({ ...q, z0: q.z, h: h * H, col: BO_COL.over }); });
+  extra = Math.max(0, extra - reserv.length);
+  carga.forEach((q, i) => { const h = Math.max(0, Math.min(1, extra - i)); if (h > 0) cajas.push({ ...q, z0: q.z + H, h: h * H, col: BO_COL.over }); });
+  cajas.sort((a, b) => (a.x0 + a.y0) - (b.x0 + b.y0) || a.z0 - b.z0);
+  cajas.forEach((b) => { g += boCaja(b.x0, b.x0 + PL - gap, b.y0, b.y0 + PW - gap, b.z0, b.z0 + b.h, s, b.col); });
+  const zt = zP + H * 1.9;
+  g += boPoly([P(0, W, zP), P(L, W, zP), P(L, W, zt), P(0, W, zt)], 'none', '#8b929c');
+  g += boPoly([P(L, 0, zP), P(L, W, zP), P(L, W, zt), P(L, 0, zt)], 'none', '#8b929c');
+  g += '<polyline points="' + [P(0, 0, zt), P(L, 0, zt), P(L, W, zt)].map((q) => q.join(',')).join(' ') + '" fill="none" stroke="#8b929c"/>';
+  if (semi) g += rueda(cab0 + 0.6) + rueda(-0.2) + rueda(L - 1.75) + rueda(L - 0.75);
+  else if (t === 'balancin') g += rueda(cab0 + 0.6) + rueda(L - 1.85) + rueda(L - 0.85);
+  else if (liv) g += rueda(cab0 + 0.5, 0.36) + rueda(L - 0.8, 0.36);
+  else g += rueda(cab0 + 0.6) + rueda(L - 1.0);
+  const defs = '<defs><pattern id="' + id + '" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#eef0f3"/><line x1="0" y1="0" x2="0" y2="6" stroke="#c3c8cf" stroke-width="2"/></pattern></defs>';
+  return '<svg viewBox="' + minX.toFixed(0) + ' ' + minY.toFixed(0) + ' ' + (maxX - minX).toFixed(0) + ' ' + (maxY - minY).toFixed(0) + '" role="img" aria-label="' + BO_TIPOS[t].nombre + ': ' + cap + ' pallets de capacidad, ' + pdN1(pal) + ' cargados">' + defs + g + '</svg>';
+}
+
+dash.draw('boFiltros', (el) => {
+  const E = boEstado();
+  el.replaceChildren();
+  if (E.status !== 'ok' || E.vacio) return;
+  const l = document.createElement('label'); l.className = 'kp-field';
+  const s = document.createElement('select'); s.className = 'dash-select'; s.setAttribute('aria-label', 'Día');
+  s.replaceChildren(...E.fechas.slice().reverse().map((f) => new Option(KP.diaLargo(f), f))); s.value = E.fecha;
+  s.onchange = () => dash.setParams({ boFecha: s.value === E.fechas[E.fechas.length - 1] ? null : s.value });
+  l.append('Día', s); el.append(l);
+});
+dash.draw('boTitulo', (el) => { const E = boEstado(); el.textContent = E.status === 'ok' && !E.vacio ? 'Ocupación de bodega · ' + KP.diaLargo(E.fecha) : 'Ocupación de bodega'; });
+dash.draw('boOrden', (el) => {
+  const p = dash.params(), cur = p.boOrden === 'pat' ? 'pat' : 'pct';
+  el.replaceChildren(...[['pct', 'Ordenar por ocupación'], ['pat', 'Ordenar por patente']].map(([k, t]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'kp-chip rc-tog'; b.textContent = t;
+    b.setAttribute('aria-pressed', k === cur ? 'true' : 'false'); b.onclick = () => dash.setParams({ boOrden: k === 'pct' ? null : k }); return b;
+  }));
+});
+dash.draw('boKpis', (el) => {
+  const E = boEstado();
+  el.replaceChildren();
+  el.classList.toggle('dash-skeleton', E.status === 'loading');
+  if (E.status !== 'ok' || E.vacio) return;
+  const C = E.camiones, cap = d3.sum(C, (c) => c.cap), pal = d3.sum(C, (c) => c.v1.pal), flota = cap ? pal / cap : null;
+  const enObj = C.filter((c) => c.pct >= BO_OBJ && c.pct <= 1).length, bajo = C.filter((c) => c.pct < BO_OBJ).length, sobre = C.filter((c) => c.pct > 1).length;
+  const tiles = [
+    { t: 'Ocupación 1ra vuelta', v: boPct(flota), sub: pdN1(pal) + ' de ' + pdN0(cap) + ' pallets · objetivo 80%', st: flota !== null ? (flota >= BO_OBJ ? 'is-ok' : 'is-bad') : '' },
+    { t: 'Camiones en objetivo', v: enObj + ' de ' + C.length, sub: 'entre 80% y 100% de la capacidad', st: '' },
+    { t: 'Debajo del 80%', v: String(bajo), sub: 'bodega poco aprovechada', st: bajo ? 'is-bad' : 'is-ok' },
+    { t: 'Sobre la capacidad', v: String(sobre), sub: 'más pallets que posiciones', st: sobre ? 'is-bad' : 'is-ok' },
+    { t: 'Recargas', v: String(C.filter((c) => c.rec).length), sub: pdN1(d3.sum(C, (c) => (c.rec ? c.rec.pal : 0))) + ' pallets en segunda vuelta', st: '' }
+  ];
+  for (const t of tiles) {
+    const d = document.createElement('div'); d.className = 'pd-tile ' + t.st;
+    const l = document.createElement('span'); l.className = 'pd-tl'; l.textContent = t.t;
+    const v = document.createElement('span'); v.className = 'pd-tv'; v.textContent = t.v; v.dataset.source = 'bodega';
+    const s = document.createElement('span'); s.className = 'kp-sub'; s.textContent = t.sub;
+    d.append(l, v, s); el.append(d);
+  }
+});
+dash.draw('boCamiones', (el) => {
+  const E = boEstado();
+  el.classList.toggle('dash-skeleton', E.status === 'loading');
+  if (E.status !== 'ok') { el.innerHTML = ''; return; }
+  if (E.vacio) { el.innerHTML = '<p class="kp-sub">Todavía no hay datos en la hoja Ocupación bodega.</p>'; return; }
+  const cmp = dash.params().boOrden === 'pat' ? (a, b) => a.pat.localeCompare(b.pat) : (a, b) => b.pct - a.pct;
+  const vuelta = (c, v, tipo, tit) => {
+    const p = v.pal / c.cap;
+    return '<div data-bo-tip="' + tit + ' · ' + c.pat + '<br>' + pdN1(v.pal) + ' de ' + c.cap + ' pallets (' + boPct(p) + ')<br>' + pdN0(v.bul) + ' bultos · ' + pdN0(v.cli) + ' clientes">' +
+      '<div class="bo-vt"><span>' + tit + ' · <b>' + pdN1(v.pal) + ' / ' + c.cap + ' pallets</b> · ' + pdN0(v.bul) + ' bultos · ' + pdN0(v.cli) + ' cli.</span>' +
+      (p > 1 ? '<span class="bo-aviso">⚠ +' + pdN1(v.pal - c.cap) + ' sobre capacidad</span>' : c.rec ? '<span>' + boPct(p) + '</span>' : '') + '</div>' +
+      boCamionSVG(c.t, c.cap, v.pal, tipo) + '</div>';
+  };
+  boSvgN = 0;
+  el.innerHTML = BO_ORDEN_TIPOS.map((t) => {
+    const del = E.camiones.filter((c) => c.t === t).sort(cmp);
+    if (!del.length) return '';
+    return '<h3 class="bo-grupo">' + BO_TIPOS[t].nombre + ' <small>' + del.length + (del.length === 1 ? ' camión' : ' camiones') + (BO_TIPOS[t].nota ? ' · ' + BO_TIPOS[t].nota : '') + '</small></h3><div class="bo-grid">' +
+      del.map((c) => '<div class="bo-card' + (t === 'semi' ? ' bo-semi' : '') + '"><h3><span>' + c.pat + ' <small>' + c.cap + ' pallets' + (BO_TIPOS[t].libres ? ' + ' + BO_TIPOS[t].libres + ' libres' : '') + '</small></span>' +
+        '<span class="bo-pct ' + boEstadoPct(c.pct) + '">' + (c.pct > 1 ? '⚠ ' : c.pct >= BO_OBJ ? '✓ ' : '') + boPct(c.pct) + '</span></h3>' +
+        vuelta(c, c.v1, 'v1', 'Primera vuelta') + (c.rec ? vuelta(c, c.rec, 'rec', 'Recarga') : '') + '</div>').join('') + '</div>';
+  }).join('');
+  let tip = document.querySelector('.bo-tip');
+  if (!tip) { tip = document.createElement('div'); tip.className = 'bo-tip'; tip.setAttribute('role', 'tooltip'); document.body.append(tip); }
+  el.onmousemove = (e) => {
+    const v = e.target.closest && e.target.closest('[data-bo-tip]');
+    if (!v) { tip.style.opacity = 0; return; }
+    tip.innerHTML = v.dataset.boTip; tip.style.opacity = 1;
+    tip.style.left = Math.min(e.clientX + 14, innerWidth - 270) + 'px'; tip.style.top = (e.clientY + 14) + 'px';
+  };
+  el.onmouseleave = () => { tip.style.opacity = 0; };
+});
+dash.draw('boEvolucion', (el) => {
+  const E = boEstado();
+  el.replaceChildren();
+  if (E.status !== 'ok' || E.vacio) return;
+  const S = E.serie.filter((d) => d.pct !== null);
+  if (S.length < 2) { const p = document.createElement('p'); p.className = 'kp-sub'; p.textContent = 'Se arma a medida que se cargan más días (hoy hay ' + S.length + ').'; el.append(p); return; }
+  const W = Math.max(320, el.clientWidth || 800), H = 220, m = { t: 14, r: 16, b: 28, l: 40 };
+  const x = d3.scalePoint().domain(S.map((d) => d.fecha)).range([m.l, W - m.r]).padding(0.3);
+  const y = d3.scaleLinear().domain([0, Math.max(1.1, d3.max(S, (d) => d.pct) * 1.05)]).range([H - m.b, m.t]);
+  const svg = d3.select(el).append('svg').attr('viewBox', '0 0 ' + W + ' ' + H).attr('role', 'img').attr('aria-label', 'Ocupación diaria de la flota');
+  svg.append('g').attr('transform', 'translate(' + m.l + ',0)').call(d3.axisLeft(y).ticks(5).tickFormat((v) => Math.round(v * 100) + '%').tickSize(-(W - m.l - m.r))).call((g) => { g.select('.domain').remove(); g.selectAll('line').attr('stroke', 'var(--color-border-line)'); g.selectAll('text').attr('fill', 'var(--color-fg-muted)'); });
+  const cada = Math.ceil(S.length / 10);
+  svg.append('g').attr('transform', 'translate(0,' + (H - m.b) + ')').call(d3.axisBottom(x).tickValues(S.map((d) => d.fecha).filter((f, i) => i % cada === 0)).tickFormat((f) => KP.dm(f))).call((g) => { g.select('.domain').attr('stroke', 'var(--color-border-line)'); g.selectAll('text').attr('fill', 'var(--color-fg-muted)'); });
+  svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(BO_OBJ)).attr('y2', y(BO_OBJ)).attr('stroke', 'var(--color-fg-muted)').attr('stroke-dasharray', '5 4');
+  svg.append('text').attr('x', W - m.r).attr('y', y(BO_OBJ) - 4).attr('text-anchor', 'end').attr('font-size', 11).attr('fill', 'var(--color-fg-muted)').text('Objetivo 80%');
+  svg.append('path').datum(S).attr('fill', 'none').attr('stroke', '#257de0').attr('stroke-width', 2).attr('d', d3.line().x((d) => x(d.fecha)).y((d) => y(d.pct)));
+  const tip = document.querySelector('.bo-tip') || document.body.appendChild(Object.assign(document.createElement('div'), { className: 'bo-tip' }));
+  svg.selectAll('circle').data(S).join('circle').attr('cx', (d) => x(d.fecha)).attr('cy', (d) => y(d.pct)).attr('r', 4).attr('fill', (d) => (d.pct >= BO_OBJ ? '#257de0' : '#dc3c3d')).attr('stroke', 'var(--color-panel)').attr('stroke-width', 2)
+    .on('mousemove', (e, d) => { tip.innerHTML = KP.diaLargo(d.fecha) + '<br>Ocupación ' + boPct(d.pct) + ' · ' + d.enObj + ' de ' + d.n + ' camiones en objetivo'; tip.style.opacity = 1; tip.style.left = Math.min(e.clientX + 14, innerWidth - 270) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; })
+    .on('mouseleave', () => { tip.style.opacity = 0; })
+    .on('click', (e, d) => dash.setParams({ boFecha: d.fecha }));
+});
+dash.draw('boTabla', (el) => {
+  const E = boEstado();
+  el.replaceChildren();
+  if (E.status !== 'ok' || E.vacio) return;
+  const cols = ['Camión', 'Tipo', 'Capacidad', 'Pallets 1ra vuelta', '% 1ra vuelta', 'Bultos', 'Clientes', 'Pallets recarga', '% recarga'];
+  const hr = el.createTHead().insertRow();
+  cols.forEach((t, i) => { const th = document.createElement('th'); th.textContent = t; if (i < 2) th.className = 'kp-l'; hr.append(th); });
+  const tb = el.createTBody();
+  const NOM = { liviano: 'Liviano', normal: 'Normal', balancin: 'Eje balancín', semi: 'Semirremolque' };
+  E.camiones.slice().sort((a, b) => BO_ORDEN_TIPOS.indexOf(a.t) - BO_ORDEN_TIPOS.indexOf(b.t) || b.pct - a.pct).forEach((c) => {
+    const tr = tb.insertRow();
+    const th = document.createElement('th'); th.className = 'kp-l'; th.textContent = c.pat; tr.append(th);
+    const cell = (t, cls) => { const td = tr.insertCell(); td.textContent = t; if (cls) td.className = cls; };
+    cell(NOM[c.t], 'kp-l'); cell(c.cap); cell(pdN1(c.v1.pal)); cell(boPct(c.pct), boEstadoPct(c.pct)); cell(pdN0(c.v1.bul)); cell(pdN0(c.v1.cli));
+    cell(c.rec ? pdN1(c.rec.pal) : '—'); cell(c.rec ? boPct(c.rec.pal / c.cap) : '—');
+  });
+});
+dash.draw('boOtros', (el) => {
+  const E = boEstado();
+  el.textContent = '';
+  if (E.status !== 'ok' || E.vacio || !E.otros.length) return;
+  el.textContent = 'Sin camión asignado (no se dibujan): ' + E.otros.sort((a, b) => b.pal - a.pal).map((o) => o.pat + ' ' + pdN1(o.pal) + ' pallets (' + pdN0(o.bul) + ' bultos)').join(' · ') + '.';
 });
 
 // ===== Rechazos · seguimiento de rechazos informados en el reparto =====
