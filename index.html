@@ -499,7 +499,7 @@ img { max-width: 100%; }
     <h1 class="lt-ttl"><b>Logística Total SRL</b><span>Tablero KPI diario</span></h1>
     <div class="lt-hright" id="estado-datos">
       <span class="lt-chip">Último día con datos: <b data-draw="ultimoDia" data-source="estado">—</b></span>
-      <span class="lt-chip" id="kp-version" title="Versión del tablero: cambia cada vez que se publica una actualización">Versión <b>1.4 · 30/12/2026</b></span>
+      <span class="lt-chip" id="kp-version" title="Versión del tablero: cambia cada vez que se publica una actualización">Versión <b>1.5 · 30/12/2026</b></span>
       <span class="lt-chip"><span class="lt-dot is-ok" id="kp-conn-ok">Google Sheets en línea</span><span class="lt-dot is-bad" id="kp-conn-bad" hidden>Sin conexión con Google Sheets</span></span>
       <button type="button" class="lt-chip lt-click" id="kp-actualizar">⟳ Actualizar datos</button>
     </div>
@@ -674,9 +674,15 @@ img { max-width: 100%; }
     <p class="kp-lead" id="como-titulo"><b data-draw="coTitulo">Comodatos de envases y paletas</b>. Entregado = comprobantes COMOD; devuelto = CTRCO de esos mismos artículos (sin heladeras ni equipos). Cantidades en bultos. El <b>saldo</b> es entregado menos devuelto desde el 01/01/2025 hasta el final del período elegido: no incluye lo que cada cliente tenía antes de 2025, por eso puede dar negativo.</p>
     <div class="pd-tiles" id="como-kpis" data-draw="coKpis" data-source="como_env"></div>
 
+    <section class="kp-sec" id="como-movcli">
+      <h2 class="kp-h2">Clientes con movimientos en el período</h2>
+      <p class="kp-sub">Sólo los clientes que recibieron o devolvieron en el período elegido, ordenados por lo que se movió (entregado + devuelto). Tocá un cliente para ver el detalle por artículo.</p>
+      <div class="kp-scroll"><table class="kp-table rc-mot co-cli" data-draw="coMovCli" data-source="como_env" aria-label="Clientes con movimientos de comodato en el período"></table></div>
+    </section>
+
     <section class="kp-sec" id="como-clientes">
-      <h2 class="kp-h2">Comodatos por cliente</h2>
-      <p class="kp-sub">Clientes con saldo o con movimientos en el período, ordenados por saldo. Tocá un cliente para ver el detalle por artículo.</p>
+      <h2 class="kp-h2">Saldo de comodatos por cliente</h2>
+      <p class="kp-sub">Todos los clientes con saldo (o con movimientos en el período), ordenados por saldo. Tocá un cliente para ver el detalle por artículo.</p>
       <div class="kp-scroll"><table class="kp-table rc-mot co-cli" data-draw="coClientes" data-source="como_env" aria-label="Comodatos por cliente"></table></div>
     </section>
 
@@ -2902,7 +2908,7 @@ dash.draw('coKpis', (el) => {
   }
 });
 const coAbiertos = new Set();
-dash.draw('coClientes', (el) => {
+const coTablaClientes = (el, modo) => {
   const E = coEstado();
   el.replaceChildren();
   el.classList.toggle('dash-skeleton', E.status === 'loading');
@@ -2928,13 +2934,15 @@ dash.draw('coClientes', (el) => {
     const arts = agrupar(rs.map((r) => ({ ...r, k: r.art })), enPer).filter((a) => Math.abs(a.saldo) > 0.05 || a.ent || a.dev).sort((a, b) => b.saldo - a.saldo || b.ent - a.ent);
     const u = E.ult.get(cli) || {};
     return { ...t, cli, razon: u.razon || '', vend: u.vend || '', arts };
-  }).filter((c) => Math.abs(c.saldo) > 0.05 || c.ent || c.dev).sort((a, b) => b.saldo - a.saldo || b.ent - a.ent);
-  if (!clientes.length) { const td = tb.insertRow().insertCell(); td.colSpan = cols.length; td.className = 'kp-l kp-muted'; td.textContent = 'Sin comodatos para los filtros elegidos.'; return; }
+  }).filter((c) => (modo === 'mov' ? c.ent || c.dev : Math.abs(c.saldo) > 0.05 || c.ent || c.dev))
+    .sort(modo === 'mov' ? (a, b) => (b.ent + b.dev) - (a.ent + a.dev) || b.ent - a.ent : (a, b) => b.saldo - a.saldo || b.ent - a.ent);
+  if (modo === 'mov') clientes.forEach((c) => { c.arts = c.arts.filter((a) => a.ent || a.dev); });
+  if (!clientes.length) { const td = tb.insertRow().insertCell(); td.colSpan = cols.length; td.className = 'kp-l kp-muted'; td.textContent = modo === 'mov' ? 'Sin movimientos de comodato en el período.' : 'Sin comodatos para los filtros elegidos.'; return; }
   const LIM = 150, total = clientes.length;
   const num = (tr, v, neg) => { const td = tr.insertCell(); td.textContent = coFmt(v); if (neg && v < -0.05) td.className = 'co-neg'; return td; };
   for (const c of clientes.slice(0, LIM)) {
     const tr = tb.insertRow(); tr.className = 'rc-mot-m'; tr.tabIndex = 0;
-    const ab = coAbiertos.has(c.cli); tr.setAttribute('aria-expanded', ab ? 'true' : 'false');
+    const ab = coAbiertos.has(modo + c.cli); tr.setAttribute('aria-expanded', ab ? 'true' : 'false');
     const th = document.createElement('th'); const car = document.createElement('span'); car.className = 'rc-car'; car.textContent = '▸';
     th.append(car, c.cli + ' · ' + (c.razon || '(sin nombre)')); tr.append(th);
     const tv = tr.insertCell(); tv.className = 'co-vend'; tv.textContent = c.vend;
@@ -2952,7 +2960,7 @@ dash.draw('coClientes', (el) => {
       const t = nivel === 'art' ? as[0] : { ent: d3.sum(as, (a) => a.ent), dev: d3.sum(as, (a) => a.dev), saldo: d3.sum(as, (a) => a.saldo), ultimo: d3.max(as, (a) => a.ultimo) };
       fila(t, nombre, 'co-' + nivel);
     });
-    const toggle = () => { const x = tr.getAttribute('aria-expanded') !== 'true'; tr.setAttribute('aria-expanded', x ? 'true' : 'false'); hijos.forEach((r) => { r.hidden = !x; }); if (x) coAbiertos.add(c.cli); else coAbiertos.delete(c.cli); };
+    const toggle = () => { const x = tr.getAttribute('aria-expanded') !== 'true'; tr.setAttribute('aria-expanded', x ? 'true' : 'false'); hijos.forEach((r) => { r.hidden = !x; }); if (x) coAbiertos.add(modo + c.cli); else coAbiertos.delete(modo + c.cli); };
     tr.onclick = toggle; tr.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } };
   }
   if (total > LIM) { const td = tb.insertRow().insertCell(); td.colSpan = cols.length; td.className = 'kp-l kp-muted'; td.textContent = 'Se muestran ' + LIM + ' de ' + pdN0(total) + ' clientes. Buscá un cliente o filtrá por vendedor o artículo para ver el resto.'; }
@@ -2960,7 +2968,9 @@ dash.draw('coClientes', (el) => {
   const thT = document.createElement('th'); thT.textContent = 'Total (' + pdN0(total) + ' clientes)'; trT.append(thT); trT.insertCell();
   const s = (f) => d3.sum(clientes, f);
   num(trT, s((c) => c.ent)); num(trT, s((c) => c.dev)); num(trT, s((c) => c.ent - c.dev), true); num(trT, s((c) => c.saldo), true); trT.insertCell();
-});
+};
+dash.draw('coMovCli', (el) => coTablaClientes(el, 'mov'));
+dash.draw('coClientes', (el) => coTablaClientes(el, 'saldo'));
 dash.draw('coArticulos', (el) => {
   const E = coEstado();
   el.replaceChildren();
